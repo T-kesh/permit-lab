@@ -27,4 +27,15 @@ node verify-refs.mjs experiment-CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T
 
 The [threat model](docs/security/threat-model.md) describes trust in RPC and limits of the experiment. Work on the general engine, CLI, regression testing, Studio and CI remains outstanding. Codex agents assisted with research, implementation, testing and review.
 
+## Development
+
+Use Node 24.22.1 and pnpm 12.21.0. Install the separate npm experiment as shown above. From the repository root, install the TypeScript workspace and run the offline checks.
+
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm check
+```
+
+The [MIT license](LICENSE) covers PermitLab code. Dependency licenses and the isolated proof's package manager are documented in the [workspace decision](docs/architecture/0002-workspace.md).
+
 See [development status](docs/status.md) and the [execution decision](docs/architecture/0001-execution.md). No release is available yet. Passing individual checks cannot establish universal security.

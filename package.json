@@ -1,0 +1,30 @@
+{
+  "name": "permitlab",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "engines": { "node": ">=24.12.0 <25" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "lint": "biome check packages",
+    "format": "biome check --write packages",
+    "test": "node --test packages/*/*.test.ts",
+    "test:proof": "node --test scripts/deploy-testnet/*.test.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:proof"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "smart-account-kit": "0.11.1",
+    "commander": "15.1.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

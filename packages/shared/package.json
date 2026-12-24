@@ -1,0 +1,6 @@
+{
+  "name": "@permitlab/shared",
+  "type": "module",
+  "private": true,
+  "exports": "./index.ts"
+}
