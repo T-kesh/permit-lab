@@ -5,13 +5,14 @@ Started 24 December 2026 at 20:44 UTC, about 119 hours before the published dead
 | Phase | State | Evidence or next gate |
 | --- | --- | --- |
 | 0 · Readiness | Verified | [Rules](research/hackathon-rules.md), [competition](research/competitors.md), [market plan](research/market-validation.md), [Stellar](research/stellar-capabilities.md) and [compatibility](research/dependency-compatibility.md) reviewed. Owner eligibility and registration pending. |
-| 1 · Authorization feasibility | Verified | [Two Testnet runs](architecture/authorization-proof.md), confirmed payment and signed policy-specific denial in enforced simulation. Local host work in progress. |
+| 1 · Authorization feasibility | Verified | [Two Testnet runs](architecture/authorization-proof.md), confirmed payment and signed policy-specific denial in enforced simulation. Signed local host verified. |
 | 2 - Engineering foundation | Verified locally | Strict TS, lint, build, workspace and isolated proof tests. [Hosted quality run](https://github.com/T-kesh/permit-lab/actions/runs/51667802033) passed at 04881f6. |
 | 3 - PermitSpec | Verified | [Format and examples](spec.md), 42 tests, equivalent YAML and JSON hashes |
-| 4 - Adapter | Verified on Testnet | Live inspection and a third signed run through the adapter. Local host integration pending. |
-| 5 - Engine | Verified | [Execution rules](execution.md), 44 tests including recorded evidence. Local end-to-end replay pending. |
-| 6 - Generation | Verified | Boundary and replay tests passed. Full host replay pending. |
-| 7-8 - Comparison and evidence | In progress | Reproduce the configuration mismatch and verify the reports. |
+| 4 - Adapter | Verified on Testnet | Live inspection and a third signed run through the adapter. Windows-to-WSL integration passed. |
+| 5 - Engine | Verified | [Execution rules](execution.md), 44 tests including recorded evidence. Local regression verified. |
+| 6 - Generation | Verified | Boundary and replay tests passed. Seed 42 verified on host. |
+| 7 - Comparison | Verified | Same spec on raised and corrected caps produced a regression (2) and resolution (0). [Hosted tests](https://github.com/T-kesh/permit-lab/actions/runs/51671655969) passed for the engine. |
+| 8 - Evidence | In progress | Validate reports and provenance. |
 | 9–10 · CLI, SDK and CI | Not started | Install a packed artifact in a clean directory and demonstrate a failing gate |
 | 11 · Studio | Not started | Read-only inspector and imported real evidence |
 | 12 · Release | Not started | Independent review, clean replay and owner approvals |

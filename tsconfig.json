@@ -17,5 +17,5 @@
     "outDir": "dist",
     "declaration": true
   },
-  "include": ["packages/**/*.ts", "apps/cli/**/*.ts"]
+  "include": ["packages/**/*.ts", "apps/cli/**/*.ts", "tests/integration/**/*.ts"]
 }

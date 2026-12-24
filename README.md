@@ -25,7 +25,7 @@ To retrieve the recorded transactions independently, run this read-only check fr
 node verify-refs.mjs experiment-CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65.json
 ```
 
-The [threat model](docs/security/threat-model.md) describes trust in RPC and limits of the experiment. Work on the general engine, CLI, regression testing, Studio and CI remains outstanding. Codex agents assisted with research, implementation, testing and review.
+The [threat model](docs/security/threat-model.md) describes trust in RPC and limits of the experiment. The [specification parser](docs/spec.md), [engine](docs/execution.md) and [adapters](docs/stellar-adapter.md) are under development. See [local runner instructions](runners/soroban-local/README.md) for signed offline execution. The CLI, Studio and release CI are pending. Codex agents assisted with research, implementation, testing and review.
 
 ## Development
 
@@ -35,6 +35,10 @@ Use Node 24.22.1 and pnpm 12.21.0. Install the separate npm experiment as shown 
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm check
 ```
+
+After building the local runner, run `pnpm test:local` to check the controlled regression. In PowerShell, pass the Linux binary path explicitly. For example, use `pnpm.cmd test:local wsl:/mnt/c/your/path/permit-lab/runners/soroban-local/target/debug/permitlab-local` with your own checkout location.
+
+Both runs start with the same balances, signer roles and specification. Under a deliberately raised limit of 6 XLM, the second payment succeeds despite a deny expectation. Restoring 5 XLM produces contract error 3221. The integration check also exercises generated payments with seed 42.
 
 The [MIT license](LICENSE) covers PermitLab code. Dependency licenses and the isolated proof's package manager are documented in the [workspace decision](docs/architecture/0002-workspace.md).
 

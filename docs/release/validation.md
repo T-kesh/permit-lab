@@ -11,7 +11,7 @@
 | PermitSpec | 42 tests and example SHA-256 comparison | Equivalent YAML and JSON normalize to d1a1331e4158a0389968067f6a49d9b236f907cffe7fe7e36261be632037a4a1. |
 | Adapter | Three bridge tests, five inspector tests, live pinned instance read and browser bundle | A malformed amount initially reached BigInt prematurely. The adapter now compares bounded integer strings. Inspector SDK typing errors for protocol and restore status were corrected. Tests and readback passed. |
 | Engine | 44 tests including an imported Testnet run, plus three generator tests | Passed after strengthening identity and window checks. Unit-only local vectors have no authority as execution evidence. |
-| Local host | cargo build, cargo fmt and four Rust tests, direct Windows to WSL execution | Signed local controls passed. The first TypeScript integration attempt failed because the build path in the temporary filesystem disappeared between WSL sessions. Use a persistent target path for the runner. |
+| Local host | cargo build, cargo fmt and four Rust tests, direct Windows to WSL execution | Signed local controls passed. The first TypeScript integration attempt failed because the build path in the temporary filesystem disappeared between WSL sessions. A rebuilt binary in the workspace target directory passed Windows-to-WSL integration, both directions of the cap comparison, and all four generated cases at seed 42. |
 
 ## Reproduction scope
 
