@@ -7,12 +7,33 @@ permissions:
   contents: read
 jobs:
   offline:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+      RUSTUP_TOOLCHAIN: "1.100.0"
+      CARGO_BUILD_JOBS: "2"
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          # A pull request checks out the merge commit. Its first parent is the base.
+          fetch-depth: 2
           persist-credentials: false
+      - name: Pin the baseline before executing project code
+        id: baseline
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            test "$(git rev-parse HEAD^1)" = "$BASE_SHA"
+          fi
+          mkdir "$RUNNER_TEMP/permitlab"
+          file="$RUNNER_TEMP/permitlab/baseline.json"
+          git show "$BASE_SHA:examples/regression-demo/corrected.json" > "$file"
+          echo "digest=$(sha256sum "$file" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24.22.1
@@ -22,3 +43,100 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: scripts/deploy-testnet
       - run: pnpm check
+      - name: Fetch and verify the three public contract binaries
+        run: node contracts/test-fixtures/fetch.mjs
+      - name: Build and test the isolated Soroban host
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          cargo build --locked --manifest-path runners/soroban-local/Cargo.toml
+          cargo test --locked --manifest-path runners/soroban-local/Cargo.toml
+          pnpm run test:local
+      - name: Compare the current local run to the reviewed baseline
+        id: release
+        env:
+          BASE_DIGEST: ${{ steps.baseline.outputs.digest }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/permitlab"
+          spec=examples/payment-account/permit.yaml
+          cli=(node apps/cli/index.ts --json)
+          printf '%s  %s\n' "$BASE_DIGEST" "$out/baseline.json" | sha256sum --check
+          "${cli[@]}" verify "$out/baseline.json"
+          "${cli[@]}" validate "$spec" > "$out/validation.json"
+          "${cli[@]}" test "$spec" --out "$out/candidate.json"
+          "${cli[@]}" verify "$out/candidate.json"
+          "${cli[@]}" diff "$out/baseline.json" "$out/candidate.json" > "$out/release.json"
+      - name: Prove the known regression fails and the correction passes
+        id: controls
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/permitlab"
+          cli=(node apps/cli/index.ts --json)
+          expect_mismatch() {
+            local status=0
+            "$@" || status=$?
+            if [[ "$status" != 2 ]]; then
+              echo "Expected a behavioral mismatch (2), got $status." >&2
+              return 1
+            fi
+          }
+          expect_mismatch "${cli[@]}" test examples/payment-account/permit.yaml \
+            --fixture-limit 60000000 --out "$out/raised.json"
+          "${cli[@]}" verify "$out/raised.json"
+          expect_mismatch "${cli[@]}" diff "$out/candidate.json" "$out/raised.json" > "$out/regression.json"
+          "${cli[@]}" diff "$out/raised.json" "$out/candidate.json" > "$out/resolved.json"
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readFileSync } from "node:fs";
+          const read = name => JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/permitlab/${name}.json`, "utf8"));
+          for (const [name, cap] of [["candidate", "50000000"], ["raised", "60000000"]]) {
+            const report = read(name);
+            assert.equal(report.commit, process.env.GITHUB_SHA);
+            assert.equal(report.origin, "local");
+            assert.equal(report.fixtureLimit, cap);
+            assert.equal(report.specHash, read("validation").specHash);
+          }
+          for (const [name, kind] of [["regression", "regression"], ["resolved", "resolved"]]) {
+            const diff = read(name);
+            assert.equal(diff.compatible, true);
+            assert.ok(diff.changes.some(c => c.id === "over-by-one" && c.kind === kind));
+          }
+          NODE
+      - name: Summarize permission checks
+        if: always()
+        env:
+          BASE_DIGEST: ${{ steps.baseline.outputs.digest }}
+          RELEASE_RESULT: ${{ steps.release.outcome }}
+          CONTROL_RESULT: ${{ steps.controls.outcome }}
+        run: |
+          {
+            echo '## PermitLab local authorization checks'
+            echo
+            echo "| Check | Outcome |"
+            echo "| --- | --- |"
+            echo "| Candidate against the reviewed baseline | $RELEASE_RESULT |"
+            echo "| Raised cap rejected and correction accepted | $CONTROL_RESULT |"
+            echo
+            echo "Candidate commit \`$GITHUB_SHA\`"
+            echo
+            echo "Baseline source commit \`$BASE_SHA\`"
+            echo
+            echo "Baseline file SHA-256 \`$BASE_DIGEST\`"
+            echo
+            echo "The runner signs only in an isolated local host. Inspect the evidence artifact for decisions and state changes."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload public reports and comparisons
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: permitlab-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/permitlab/baseline.json
+            ${{ runner.temp }}/permitlab/validation.json
+            ${{ runner.temp }}/permitlab/candidate.json
+            ${{ runner.temp }}/permitlab/release.json
+            ${{ runner.temp }}/permitlab/raised.json
+            ${{ runner.temp }}/permitlab/regression.json
+            ${{ runner.temp }}/permitlab/resolved.json
