@@ -1,0 +1,22 @@
+# Development status
+
+Started 24 December 2026 at 20:44 UTC, about 119 hours before the published deadline. Internal target 28 December. Reserve 29 December for recovery and owner submission.
+
+| Phase | State | Evidence or next gate |
+| --- | --- | --- |
+| 0 · Readiness | In progress | Empty origin verified, tooling inspected, competition and market research underway. Owner eligibility and registration pending. |
+| 1 · Authorization feasibility | Not started | [Experiment and acceptance criteria](architecture/0001-execution.md) |
+| 2–4 · Workspace, PermitSpec, adapter | Not started | Require real enforcement first |
+| 5–8 · Engine, generation, comparison, evidence | Not started | Prioritize one reproducible stateful transfer sequence |
+| 9–10 · CLI, SDK and CI | Not started | Install a packed artifact in a clean directory and demonstrate a failing gate |
+| 11 · Studio | Not started | Read-only inspector and imported real evidence |
+| 12 · Release | Not started | Independent review, clean replay and owner approvals |
+| Hosted monitoring and billing | Deferred | Validate demand first |
+
+## Critical path and risks
+
+- 24–25 December. Prove real authorization and lock compatible versions. Testnet resets or archived code can invalidate deployment references. Preflight every run. A generic auth failure is insufficient.
+- 25–26 December. Establish schemas and both execution paths. Keep a narrow scope if local Soroban builds are costly. Windows had about 15 GB available at inspection. Monitor the backing disk when building under Ubuntu.
+- 26–27 December. Exercise the controlled mismatch, regression gate, report, CLI, CI and Studio in order. Reduce optional scenarios before compromising required evidence. Freeze features on 27 December if feasible.
+- 28 December. Replay from a clean clone, review security, accessibility and public artifacts. Record real examples before ledger history expires. Allow time for the owner to submit.
+- Eligibility, AI guidance and naming require separate review. No registration, package publication, website deployment, repository visibility change or submission by agents. Use the supplied Git origin for feature branches only.
