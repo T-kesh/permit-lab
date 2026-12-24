@@ -1,0 +1,195 @@
+{
+  "format": "permitlab-experiment/1",
+  "capturedAt": "2026-12-24T21:00:45.841Z",
+  "identity": {
+    "endpoint": "https://soroban-testnet.stellar.org",
+    "network": "Test SDF Network ; September 2015",
+    "protocol": 30,
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "policy": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
+    "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+    "pins": {
+      "account": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+      "policy": "9bc17db0a804d6c82231a268c43bac1413650ea92cac0022e0d0a3b66ddc8189",
+      "verifier": "60e8798db610bdaf3370d39ebda56ee1dc2c15ce1c3a9e28b528bfa24a06b477"
+    },
+    "scheme": "preimage-v1"
+  },
+  "account": "CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65",
+  "actors": {
+    "payer": "GBZXUQ2HU7WXGXYJK7DMZWUIIZCMXGQWKMHZ5ODQ5E7P4ZDGK4AFUD76",
+    "receiver": "GBCTYTFM5ZAWPODJIX6SJKB4HX4F3RLY7TEGNYIB4BIOY4HEZIYQDYK7",
+    "admin": "GDI6GCUO7NQ7VC27V6AZ4HGUMVMWMBOKBGU6EMWT44MYFEB7VQ2JWTOU",
+    "spender": "GCUSQNYJCPA47XMJSOW5O2H7BPG7TG4UQAABYXA3PGTMKEYDF7VVNRNV"
+  },
+  "rules": [
+    {
+      "ledger": 6424474,
+      "value": {
+        "context_type": [
+          "Default"
+        ],
+        "id": 0,
+        "name": "multisig",
+        "policies": [],
+        "policy_ids": [],
+        "signer_ids": [
+          0
+        ],
+        "signers": [
+          [
+            "External",
+            "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+            "d1e30a8efb61fa8b5faf819e1cd465596605ca09a9e232d3e71982903fac349b"
+          ]
+        ],
+        "valid_until": null
+      }
+    },
+    {
+      "ledger": 6424474,
+      "value": {
+        "context_type": [
+          "CallContract",
+          "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+        ],
+        "id": 1,
+        "name": "Payments",
+        "policies": [
+          "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5"
+        ],
+        "policy_ids": [
+          0
+        ],
+        "signer_ids": [
+          1
+        ],
+        "signers": [
+          [
+            "External",
+            "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+            "a928370913c1cfdd8993add768ff0bcdf99b9480001c5c1b79a6c513032feb56"
+          ]
+        ],
+        "valid_until": null
+      }
+    }
+  ],
+  "transactions": [
+    {
+      "label": "recipient",
+      "hash": "2304c5842df29567347b955de40325bc5fe39864bd81b44696ca13edb61b81aa",
+      "status": "SUCCESS",
+      "ledger": 6424470
+    },
+    {
+      "label": "deploy",
+      "hash": "99362dbfaf56641835f9a332a143417c53904c16f161428c71d4796758f067a1",
+      "status": "SUCCESS",
+      "ledger": 6424471
+    },
+    {
+      "label": "fund",
+      "hash": "a9e60ad7b01d561c69cde487e1e1dd858f3ea161d9517ac10e382d08d55b1af0",
+      "status": "SUCCESS",
+      "ledger": 6424472
+    },
+    {
+      "label": "install-limit",
+      "hash": "29f36f72c5c09100d009dac5b18f3148ba1c8d43a2d6cf6a52dcbcdca78def14",
+      "status": "SUCCESS",
+      "ledger": 6424474
+    },
+    {
+      "label": "payment",
+      "hash": "a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c",
+      "status": "SUCCESS",
+      "ledger": 6424476
+    }
+  ],
+  "before": {
+    "ledgers": [
+      6424474,
+      6424474,
+      6424474
+    ],
+    "wallet": "100000000",
+    "recipient": "50000000",
+    "policy": {
+      "cached_total_spent": "0",
+      "period_ledgers": 17280,
+      "spending_history": [],
+      "spending_limit": "50000000"
+    }
+  },
+  "steps": [
+    {
+      "amount": "20000000",
+      "expected": "allow",
+      "observed": "allow",
+      "mode": "confirmed-testnet",
+      "credential": "sorobanCredentialsAddressV2",
+      "hash": "a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c",
+      "after": {
+        "ledgers": [
+          6424476,
+          6424476,
+          6424476
+        ],
+        "wallet": "80000000",
+        "recipient": "70000000",
+        "policy": {
+          "cached_total_spent": "20000000",
+          "period_ledgers": 17280,
+          "spending_history": [
+            {
+              "amount": "20000000",
+              "ledger_sequence": 6424476
+            }
+          ],
+          "spending_limit": "50000000"
+        }
+      }
+    },
+    {
+      "amount": "30000001",
+      "expected": "deny",
+      "observed": "deny",
+      "mode": "enforced-simulation",
+      "credential": "sorobanCredentialsAddressV2",
+      "ledger": 6424477,
+      "diagnostics": [
+        {
+          "contract": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
+          "topic": "error",
+          "code": 3221
+        },
+        {
+          "contract": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
+          "topic": "error",
+          "code": 3221
+        }
+      ],
+      "after": {
+        "ledgers": [
+          6424477,
+          6424477,
+          6424477
+        ],
+        "wallet": "80000000",
+        "recipient": "70000000",
+        "policy": {
+          "cached_total_spent": "20000000",
+          "period_ledgers": 17280,
+          "spending_history": [
+            {
+              "amount": "20000000",
+              "ledger_sequence": 6424476
+            }
+          ],
+          "spending_limit": "50000000"
+        }
+      }
+    }
+  ]
+}
