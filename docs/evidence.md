@@ -8,7 +8,7 @@ The [evidence module](../packages/evidence/index.ts) creates and verifies versio
 | --- | --- |
 | Schema and consistency | Reject unknown fields, inconsistent provenance, unsupported executable identities, missing observations and invalid references. Recompute the ordered scenario results. A valid report may still contain FAIL or INCONCLUSIVE outcomes. |
 | Artifact integrity | Compare SHA-256 over the normalized specification and over the report body. Anyone can regenerate both hashes. To establish authorship or detect wholesale replacement, compare against a trusted independent source. |
-| Local reproduction | Run the same software revision, spec, seed and fixture limit on the local Soroban host. Compare the actual decisions and balance changes. New fixture keys and addresses can differ. |
+| Local reproduction | Run the same software revision, spec, seed and fixture limit on the local Soroban host. Compare the actual decisions and balance changes. Local fixture identities must match. Testnet runs have fresh keys and addresses. |
 | Network references | Keep the [original Testnet capture](architecture/authorization-proof.md). Its separate read-only checker retrieves transaction envelopes and verifies the deployment, signatures and payment. Expired RPC history can prevent verification. The enforced denial was never submitted. Reproducing it requires another signed experiment. |
 
 ## Format

@@ -1,0 +1,165 @@
+{
+  "spec": {
+    "version": 1,
+    "network": "testnet",
+    "implementation": "oz-0.8.0",
+    "account": "fixture",
+    "token": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "decimals": 7
+    },
+    "actors": {
+      "admin": {
+        "allow": [
+          "admin",
+          "transfer"
+        ],
+        "deny": []
+      },
+      "spender": {
+        "allow": [
+          "transfer"
+        ],
+        "deny": [
+          "admin"
+        ]
+      }
+    },
+    "limit": "50000000",
+    "windowLedgers": 17280,
+    "expiresAt": null,
+    "execution": {
+      "local": true,
+      "testnet": true
+    },
+    "steps": [
+      {
+        "id": "pay-2",
+        "actor": "spender",
+        "action": "transfer",
+        "amount": "20000000",
+        "expected": "allow"
+      },
+      {
+        "id": "over-by-one",
+        "actor": "spender",
+        "action": "transfer",
+        "amount": "30000001",
+        "expected": "deny"
+      }
+    ]
+  },
+  "run": {
+    "identity": {
+      "account": "CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65",
+      "policy": "CC3CEYQAP6NPNFIYSWL5MVZRCPJZGWX4XO7WDEJOUVGO2FZX5OONYPA5",
+      "verifier": "CAAVTMCBXEIBPR64EAASKFXERVPYFZA2JYP5A3BG6PESWEFUJX5IHKN4",
+      "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "admin": "GDI6GCUO7NQ7VC27V6AZ4HGUMVMWMBOKBGU6EMWT44MYFEB7VQ2JWTOU",
+      "spender": "GCUSQNYJCPA47XMJSOW5O2H7BPG7TG4UQAABYXA3PGTMKEYDF7VVNRNV",
+      "recipient": "GBCTYTFM5ZAWPODJIX6SJKB4HX4F3RLY7TEGNYIB4BIOY4HEZIYQDYK7",
+      "protocol": 30,
+      "hashes": {
+        "account": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+        "policy": "9bc17db0a804d6c82231a268c43bac1413650ea92cac0022e0d0a3b66ddc8189",
+        "verifier": "60e8798db610bdaf3370d39ebda56ee1dc2c15ce1c3a9e28b528bfa24a06b477"
+      }
+    },
+    "steps": [
+      {
+        "amount": "20000000",
+        "observed": "allow",
+        "code": null,
+        "before": {
+          "wallet": "100000000",
+          "recipient": "50000000",
+          "spent": "0"
+        },
+        "after": {
+          "wallet": "80000000",
+          "recipient": "70000000",
+          "spent": "20000000"
+        },
+        "ledger": 6424476,
+        "mode": "confirmed-testnet",
+        "hash": "a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c"
+      },
+      {
+        "amount": "30000001",
+        "observed": "deny",
+        "code": 3221,
+        "before": {
+          "wallet": "80000000",
+          "recipient": "70000000",
+          "spent": "20000000"
+        },
+        "after": {
+          "wallet": "80000000",
+          "recipient": "70000000",
+          "spent": "20000000"
+        },
+        "ledger": 6424477,
+        "mode": "enforced-simulation"
+      }
+    ]
+  },
+  "commit": "7d17b06eca8184ebe3fc50dccc1ee8456a923224",
+  "capturedAt": "2026-12-24T21:00:45.841Z",
+  "origin": "recording",
+  "seed": null,
+  "fixtureLimit": "50000000",
+  "format": "permitlab/1",
+  "tool": "0.1.0",
+  "environment": "testnet",
+  "specHash": "d1a1331e4158a0389968067f6a49d9b236f907cffe7fe7e36261be632037a4a1",
+  "results": [
+    {
+      "id": "pay-2",
+      "expected": "allow",
+      "observation": {
+        "amount": "20000000",
+        "observed": "allow",
+        "code": null,
+        "before": {
+          "wallet": "100000000",
+          "recipient": "50000000",
+          "spent": "0"
+        },
+        "after": {
+          "wallet": "80000000",
+          "recipient": "70000000",
+          "spent": "20000000"
+        },
+        "ledger": 6424476,
+        "mode": "confirmed-testnet",
+        "hash": "a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c"
+      },
+      "verdict": "PASS",
+      "reason": "Balances and spending changed by the requested amount."
+    },
+    {
+      "id": "over-by-one",
+      "expected": "deny",
+      "observation": {
+        "amount": "30000001",
+        "observed": "deny",
+        "code": 3221,
+        "before": {
+          "wallet": "80000000",
+          "recipient": "70000000",
+          "spent": "20000000"
+        },
+        "after": {
+          "wallet": "80000000",
+          "recipient": "70000000",
+          "spent": "20000000"
+        },
+        "ledger": 6424477,
+        "mode": "enforced-simulation"
+      },
+      "verdict": "PASS",
+      "reason": "The policy denied the payment and state stayed unchanged."
+    }
+  ],
+  "hash": "b9c0e6783f35c558a26fcebce8f5b4bf4a7e52028142a7a304369e16875eec17"
+}

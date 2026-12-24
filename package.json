@@ -4,26 +4,32 @@
   "version": "0.1.0",
   "type": "module",
   "packageManager": "pnpm@12.21.0",
-  "engines": { "node": ">=24.12.0 <25" },
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc",
-    "lint": "biome check packages",
-    "format": "biome check --write packages",
-    "test": "node --test --test-isolation=none packages/*/*.test.ts",
+    "build": "tsc && node scripts/stage.mjs",
+    "lint": "biome check packages apps/cli tests/integration scripts/capture.ts",
+    "format": "biome check --write packages apps/cli tests/integration scripts/capture.ts",
+    "test": "node --test --test-isolation=none packages/*/*.test.ts tests/integration/*.test.ts",
     "test:local": "node tests/integration/sequence.ts",
     "test:proof": "node --test --test-isolation=none scripts/deploy-testnet/*.test.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:proof"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:proof",
+    "cli": "node apps/cli/index.ts",
+    "capture": "node scripts/capture.ts",
+    "package:cli": "node scripts/package-cli.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
-    "smart-account-kit": "0.11.1",
     "commander": "15.1.0",
+    "smart-account-kit": "0.11.1",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@playwright/test": "1.66.1",
     "@types/node": "24",
     "esbuild": "0.28.2",
     "typescript": "7.1.2"

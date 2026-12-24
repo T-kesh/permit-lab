@@ -1,0 +1,257 @@
+{
+  "spec": {
+    "version": 1,
+    "network": "testnet",
+    "implementation": "oz-0.8.0",
+    "account": "fixture",
+    "token": {
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "decimals": 7
+    },
+    "actors": {
+      "admin": {
+        "allow": [
+          "admin",
+          "transfer"
+        ],
+        "deny": []
+      },
+      "spender": {
+        "allow": [
+          "transfer"
+        ],
+        "deny": [
+          "admin"
+        ]
+      }
+    },
+    "limit": "50000000",
+    "windowLedgers": 17280,
+    "expiresAt": null,
+    "execution": {
+      "local": true,
+      "testnet": true
+    },
+    "steps": [
+      {
+        "id": "below-limit",
+        "actor": "spender",
+        "action": "transfer",
+        "amount": "33814317",
+        "expected": "allow"
+      },
+      {
+        "id": "one-over-remaining",
+        "actor": "spender",
+        "action": "transfer",
+        "amount": "16185684",
+        "expected": "deny"
+      },
+      {
+        "id": "exact-remaining",
+        "actor": "spender",
+        "action": "transfer",
+        "amount": "16185683",
+        "expected": "allow"
+      },
+      {
+        "id": "after-exhaustion",
+        "actor": "spender",
+        "action": "transfer",
+        "amount": "1",
+        "expected": "deny"
+      }
+    ]
+  },
+  "run": {
+    "identity": {
+      "account": "CAPB5XQ6YDHSIGQHGSA33ELZ7AR7BZ5GOUVKCWUAJ2DSRGVBMLPG6R5X",
+      "policy": "CASDPWFBJAXTFZHNKHZ5IELJL2SQUPHIHB3FKY5V7EDP2EDJNFRK3MVF",
+      "verifier": "CC63KO4QLO54O44MOVY7ZGNYEZ2BJ7MMGYVTICHIWLWSN52NVYZQSU6X",
+      "token": "CC3LS2WM63NO3U5DM3HLGJYIUX67ZMOOKTYLMWKKQSQ2EEAYHPNC4R5P",
+      "admin": "3dc334f011a22cfa3a94ef6916dbd7a9a861f9de4a11eb5a03cab7ed339a1f93",
+      "spender": "f24a9bfb2aacd857fb5bdfb186374b80617ae9fbf444c86b20533ca65c604d01",
+      "recipient": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+      "protocol": 30,
+      "hashes": {
+        "account": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+        "policy": "9bc17db0a804d6c82231a268c43bac1413650ea92cac0022e0d0a3b66ddc8189",
+        "verifier": "60e8798db610bdaf3370d39ebda56ee1dc2c15ce1c3a9e28b528bfa24a06b477"
+      }
+    },
+    "steps": [
+      {
+        "amount": "33814317",
+        "observed": "allow",
+        "code": null,
+        "before": {
+          "wallet": "100000000",
+          "recipient": "50000000",
+          "spent": "0"
+        },
+        "after": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "ledger": 50001,
+        "mode": "local"
+      },
+      {
+        "amount": "16185684",
+        "observed": "deny",
+        "code": 3221,
+        "before": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "after": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "ledger": 50002,
+        "mode": "local"
+      },
+      {
+        "amount": "16185683",
+        "observed": "allow",
+        "code": null,
+        "before": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "after": {
+          "wallet": "50000000",
+          "recipient": "100000000",
+          "spent": "50000000"
+        },
+        "ledger": 50003,
+        "mode": "local"
+      },
+      {
+        "amount": "1",
+        "observed": "deny",
+        "code": 3221,
+        "before": {
+          "wallet": "50000000",
+          "recipient": "100000000",
+          "spent": "50000000"
+        },
+        "after": {
+          "wallet": "50000000",
+          "recipient": "100000000",
+          "spent": "50000000"
+        },
+        "ledger": 50004,
+        "mode": "local"
+      }
+    ]
+  },
+  "commit": "7d17b06eca8184ebe3fc50dccc1ee8456a923224",
+  "capturedAt": "2026-12-24T21:47:35.927Z",
+  "origin": "local",
+  "seed": 42,
+  "fixtureLimit": "50000000",
+  "format": "permitlab/1",
+  "tool": "0.1.0",
+  "environment": "local",
+  "specHash": "b4913304d31eeda03ed116f10ef906b6f386b8681726b48609b0e2ae4060f106",
+  "results": [
+    {
+      "id": "below-limit",
+      "expected": "allow",
+      "observation": {
+        "amount": "33814317",
+        "observed": "allow",
+        "code": null,
+        "before": {
+          "wallet": "100000000",
+          "recipient": "50000000",
+          "spent": "0"
+        },
+        "after": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "ledger": 50001,
+        "mode": "local"
+      },
+      "verdict": "PASS",
+      "reason": "Balances and spending changed by the requested amount."
+    },
+    {
+      "id": "one-over-remaining",
+      "expected": "deny",
+      "observation": {
+        "amount": "16185684",
+        "observed": "deny",
+        "code": 3221,
+        "before": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "after": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "ledger": 50002,
+        "mode": "local"
+      },
+      "verdict": "PASS",
+      "reason": "The policy denied the payment and state stayed unchanged."
+    },
+    {
+      "id": "exact-remaining",
+      "expected": "allow",
+      "observation": {
+        "amount": "16185683",
+        "observed": "allow",
+        "code": null,
+        "before": {
+          "wallet": "66185683",
+          "recipient": "83814317",
+          "spent": "33814317"
+        },
+        "after": {
+          "wallet": "50000000",
+          "recipient": "100000000",
+          "spent": "50000000"
+        },
+        "ledger": 50003,
+        "mode": "local"
+      },
+      "verdict": "PASS",
+      "reason": "Balances and spending changed by the requested amount."
+    },
+    {
+      "id": "after-exhaustion",
+      "expected": "deny",
+      "observation": {
+        "amount": "1",
+        "observed": "deny",
+        "code": 3221,
+        "before": {
+          "wallet": "50000000",
+          "recipient": "100000000",
+          "spent": "50000000"
+        },
+        "after": {
+          "wallet": "50000000",
+          "recipient": "100000000",
+          "spent": "50000000"
+        },
+        "ledger": 50004,
+        "mode": "local"
+      },
+      "verdict": "PASS",
+      "reason": "The policy denied the payment and state stayed unchanged."
+    }
+  ],
+  "hash": "b93372c7e41a3ed289127e8a24831b3b4c54f0bab3e9d2e44a992ab6c0593b7d"
+}

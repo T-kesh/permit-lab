@@ -159,8 +159,16 @@ function snapshot() {
 }
 
 export async function experiment(path: string, verifyNetwork = false): Promise<Run> {
+  return (await readExperiment(path, verifyNetwork)).run;
+}
+
+export async function readExperiment(
+  path: string,
+  verifyNetwork = false,
+): Promise<{ capturedAt: string; run: Run }> {
   const checker = await import(pathToFileURL(join(proof, "verify-refs.mjs")).href);
   const raw: unknown = await checker.loadReport(path);
+  const { capturedAt } = z.object({ capturedAt: z.iso.datetime() }).parse(raw);
   if (verifyNetwork) await checker.verifyReferences(raw);
   else checker.validateReport(raw);
   const { account, actors, identity, transactions, before, steps } = readback.parse(raw);
@@ -168,38 +176,41 @@ export async function experiment(path: string, verifyNetwork = false): Promise<R
   const payment = transactions[4];
   if (!a?.hash || !b?.ledger || !payment) throw new Error("Missing Testnet reference");
   return {
-    identity: {
-      account,
-      admin: actors.admin,
-      spender: actors.spender,
-      recipient: actors.receiver,
-      token: identity.token,
-      policy: identity.policy,
-      verifier: identity.verifier,
-      protocol: identity.protocol,
-      hashes: identity.pins,
+    capturedAt,
+    run: {
+      identity: {
+        account,
+        admin: actors.admin,
+        spender: actors.spender,
+        recipient: actors.receiver,
+        token: identity.token,
+        policy: identity.policy,
+        verifier: identity.verifier,
+        protocol: identity.protocol,
+        hashes: identity.pins,
+      },
+      steps: [
+        {
+          amount: a.amount,
+          observed: "allow",
+          code: null,
+          before,
+          after: a.after,
+          mode: "confirmed-testnet",
+          ledger: payment.ledger,
+          hash: a.hash,
+        },
+        {
+          amount: b.amount,
+          observed: "deny",
+          code: 3221,
+          before: a.after,
+          after: b.after,
+          mode: "enforced-simulation",
+          ledger: b.ledger,
+        },
+      ],
     },
-    steps: [
-      {
-        amount: a.amount,
-        observed: "allow",
-        code: null,
-        before,
-        after: a.after,
-        mode: "confirmed-testnet",
-        ledger: payment.ledger,
-        hash: a.hash,
-      },
-      {
-        amount: b.amount,
-        observed: "deny",
-        code: 3221,
-        before: a.after,
-        after: b.after,
-        mode: "enforced-simulation",
-        ledger: b.ledger,
-      },
-    ],
   };
 }
 
