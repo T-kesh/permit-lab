@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "network": "testnet",
+  "implementation": "oz-0.8.0",
+  "account": "fixture",
+  "token": {
+    "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "decimals": 7
+  },
+  "actors": {
+    "admin": { "allow": ["admin", "transfer"], "deny": [] },
+    "spender": { "allow": ["transfer"], "deny": ["admin"] }
+  },
+  "limit": "5",
+  "windowLedgers": 17280,
+  "expiresAt": null,
+  "execution": { "local": true, "testnet": true },
+  "steps": [
+    { "id": "pay-2", "actor": "spender", "action": "transfer", "amount": "2", "expected": "allow" },
+    { "id": "over-by-one", "actor": "spender", "action": "transfer", "amount": "3.0000001", "expected": "deny" }
+  ]
+}
