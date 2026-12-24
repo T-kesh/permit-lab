@@ -411,3 +411,18 @@ test("a later spending window cannot prove a cumulative denial", () => {
   at(run.steps, 1).ledger = at(run.steps, 0).ledger + sample.windowLedgers;
   assert.equal(localVerdicts(run)[1], "INCONCLUSIVE");
 });
+
+test("the same local ledger cannot provide multiple observations", () => {
+  const run = localRun();
+  at(run.steps, 1).ledger = at(run.steps, 0).ledger;
+  assert.equal(localVerdicts(run)[1], "INCONCLUSIVE");
+});
+test("simulated approval cannot be treated as a committed balance change", () => {
+  const run = structuredClone(capture);
+  Object.assign(at(run.steps, 1), {
+    observed: "allow",
+    code: null,
+    after: { wallet: "49999999", recipient: "100000001", spent: "50000001" },
+  });
+  assert.equal(evaluate(sample, run, "testnet")[1]?.verdict, "INCONCLUSIVE");
+});

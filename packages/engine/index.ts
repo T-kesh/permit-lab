@@ -78,11 +78,17 @@ function gaps(
     return "Missing or inconsistent ledger.";
   if (BigInt(o.amount) > BigInt(o.before.wallet)) return "The wallet cannot cover this payment.";
   if (environment === "local") {
-    if (o.mode !== "local" || o.hash !== undefined) return "Expected local host evidence.";
+    if (o.ledger !== 50001 + i || o.mode !== "local" || o.hash !== undefined)
+      return "Expected local host evidence.";
   } else if (i === 0) {
-    if (o.mode !== "confirmed-testnet" || !o.hash || !/^([0-9a-f]{64})$/.test(o.hash))
+    if (
+      o.observed !== "allow" ||
+      o.mode !== "confirmed-testnet" ||
+      !o.hash ||
+      !/^([0-9a-f]{64})$/.test(o.hash)
+    )
       return "Expected a confirmed payment reference.";
-  } else if (o.mode !== "enforced-simulation" || o.hash !== undefined)
+  } else if (o.observed !== "deny" || o.mode !== "enforced-simulation" || o.hash !== undefined)
     return "Expected an enforced simulation without a transaction reference.";
   if (o.observed === "deny")
     return o.code === 3221 ? null : "The failure has no attributable spending-limit error.";

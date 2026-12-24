@@ -87,6 +87,13 @@ export function compare(baseline: Comparable, candidate: Comparable): Comparison
     );
 
   // Coverage changes remain useful even when behavioral comparison is blocked.
+  if (
+    baseline.environment === "local" &&
+    candidate.environment === "local" &&
+    canonical(baseline.run.identity) !== canonical(candidate.run.identity)
+  ) {
+    warn("The deterministic local fixture identities differ.");
+  }
   const baselineIds = new Set(baseline.spec.steps.map((step) => step.id));
   const nextIds = new Set(candidate.spec.steps.map((step) => step.id));
   const nextResults = new Map(candidate.results.map((result) => [result.id, result]));

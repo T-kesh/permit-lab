@@ -12,8 +12,8 @@ Started 24 December 2026 at 20:44 UTC, about 119 hours before the published dead
 | 5 - Engine | Verified | [Execution rules](execution.md), 44 tests including recorded evidence. Local regression verified. |
 | 6 - Generation | Verified | Boundary and replay tests passed. Seed 42 verified on host. |
 | 7 - Comparison | Verified | Same spec on raised and corrected caps produced a regression (2) and resolution (0). [Hosted tests](https://github.com/T-kesh/permit-lab/actions/runs/51671655969) passed for the engine. |
-| 8 - Evidence | In progress | Validate reports and provenance. |
-| 9–10 · CLI, SDK and CI | Not started | Install a packed artifact in a clean directory and demonstrate a failing gate |
+| 8 - Evidence | Verified | [Evidence](evidence.md) round trips, 26 tests, four real captures. Checksums cannot authenticate a producer. |
+| 9–10 · CLI, SDK and CI | In progress | Install a packed artifact in a clean directory and demonstrate a failing gate |
 | 11 · Studio | Not started | Read-only inspector and imported real evidence |
 | 12 · Release | Not started | Independent review, clean replay and owner approvals |
 | Hosted monitoring and billing | Deferred | Validate demand first |

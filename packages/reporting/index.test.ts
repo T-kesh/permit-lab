@@ -67,13 +67,9 @@ function local(loose = false, offset = 0): Comparable {
   return report(run, "local", loose ? "60000000" : "50000000");
 }
 
-test("fresh isolated fixture addresses do not create false changes", () => {
-  assert.deepEqual(compare(local(), local(false, 10)), {
-    compatible: true,
-    warnings: [],
-    changes: [],
-    exitCode: 0,
-  });
+test("different deterministic fixture identities block a local comparison", () => {
+  assert.equal(compare(local(), local(false, 10)).exitCode, 3);
+  assert.equal(compare(local(), local()).exitCode, 0);
 });
 
 test("loosening the cap exposes an unexpected payment and blocks release", () => {
