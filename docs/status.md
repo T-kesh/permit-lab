@@ -4,8 +4,8 @@ Started 24 December 2026 at 20:44 UTC, about 119 hours before the published dead
 
 | Phase | State | Evidence or next gate |
 | --- | --- | --- |
-| 0 · Readiness | In progress | Empty origin verified, tooling inspected, competition and market research underway. Owner eligibility and registration pending. |
-| 1 · Authorization feasibility | Not started | [Experiment and acceptance criteria](architecture/0001-execution.md) |
+| 0 · Readiness | Verified | [Rules](research/hackathon-rules.md), [competition](research/competitors.md), [market plan](research/market-validation.md), [Stellar](research/stellar-capabilities.md) and [compatibility](research/dependency-compatibility.md) reviewed. Owner eligibility and registration pending. |
+| 1 · Authorization feasibility | In progress | [Experiment and acceptance criteria](architecture/0001-execution.md) |
 | 2–4 · Workspace, PermitSpec, adapter | Not started | Require real enforcement first |
 | 5–8 · Engine, generation, comparison, evidence | Not started | Prioritize one reproducible stateful transfer sequence |
 | 9–10 · CLI, SDK and CI | Not started | Install a packed artifact in a clean directory and demonstrate a failing gate |
