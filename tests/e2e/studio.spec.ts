@@ -1,0 +1,224 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+
+const fixture = (name: string) => resolve("examples/regression-demo", name);
+const action = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
+const account = "CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65";
+
+async function download(page: Page, label: string) {
+  const pending = page.waitForEvent("download");
+  await action(page, label).click();
+  const file = await pending;
+  return readFile(await file.path(), "utf8");
+}
+
+test("the landing page opens the recorded Testnet payment and its simulated denial", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await link(page, "Open recorded run").click();
+  await expect(page).toHaveURL(/#run$/);
+  const main = page.getByRole("main");
+  await expect(main).toContainText(/recorded|recording/i);
+  await expect(main).toContainText(/confirmed/i);
+  await expect(main).toContainText(/simulation/i);
+  await expect(main).toContainText("3.0000001");
+});
+
+test("quickstart is reachable by keyboard with a visible focus indicator", async ({ page }) => {
+  await page.goto("/");
+  const guide = link(page, "Read quickstart");
+  await expect(guide).toBeVisible();
+  for (let i = 0; i < 15 && !(await guide.evaluate((el) => el === document.activeElement)); i++) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(guide).toBeFocused();
+  expect(
+    await guide.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return parseFloat(style.outlineWidth) > 0 && style.outlineStyle !== "none";
+    }),
+  ).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#guide$/);
+  await expect(page.getByRole("main")).toContainText(/permitlab/i);
+});
+
+test("import and validate the actual YAML specification, then download the draft", async ({
+  page,
+}) => {
+  await page.goto("/#spec");
+  const yaml = resolve("examples/payment-account/permit.yaml");
+  await page.locator("#spec-file").setInputFiles(yaml);
+  const editor = page.locator("#spec-editor");
+  await expect(editor).toHaveValue(/over-by-one/);
+  await action(page, "Validate spec").click();
+  await expect(page.getByRole("main")).toContainText("over-by-one");
+  expect((await download(page, "Download spec")).trim()).toBe((await editor.inputValue()).trim());
+});
+
+test("an invalid version gives feedback and preserves the rejected edit", async ({ page }) => {
+  await page.goto("/#spec");
+  const editor = page.locator("#spec-editor");
+  const invalid = (await readFile("examples/payment-account/permit.yaml", "utf8")).replace(
+    "version: 1",
+    "version: 999",
+  );
+  await editor.fill(invalid);
+  await action(page, "Validate spec").click();
+  await expect(page.getByRole("main")).toContainText(
+    /version.*invalid|invalid.*version|expected 1/i,
+  );
+  await expect(editor).toHaveValue(invalid.replaceAll("\r\n", "\n"));
+});
+
+test("inspector rejects an invalid account before any public request", async ({ page }) => {
+  let attempts = 0;
+  await page.route("https://**", (route) => {
+    attempts++;
+    return route.abort();
+  });
+  await page.goto("/#inspect");
+  await page.locator("#account").fill("invalid");
+  await action(page, "Inspect account").click();
+  await expect(page.getByRole("main")).toContainText(/enter a stellar contract|invalid.*address/i);
+  expect(attempts).toBe(0);
+});
+
+test("an unavailable Testnet produces an inspection error", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("https://**", (route) => {
+    requests.push(route.request().url());
+    return route.abort("failed");
+  });
+  await page.goto("/#inspect");
+  await page.locator("#account").fill(account);
+  await action(page, "Inspect account").click();
+  await expect(page.getByRole("main")).toContainText(
+    /could not read|couldn.t reach|unable to reach/i,
+  );
+  expect(requests.length).toBeGreaterThan(0);
+  expect(
+    requests.every((url) => new URL(url).origin === "https://soroban-testnet.stellar.org"),
+  ).toBe(true);
+});
+
+test("an unsupported protocol stops inspection before contract reads", async ({ page }) => {
+  const methods: string[] = [];
+  await page.route("https://soroban-testnet.stellar.org/**", (route) => {
+    const request = route.request().postDataJSON();
+    methods.push(request.method);
+    return route.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: {
+        jsonrpc: "2.0",
+        id: request.id,
+        result: { passphrase: "Test SDF Network ; September 2015", protocolVersion: 31 },
+      },
+    });
+  });
+  await page.goto("/#inspect");
+  await page.locator("#account").fill(account);
+  await action(page, "Inspect account").click();
+  await expect(page.getByRole("main")).toContainText(
+    /requires Stellar Testnet protocol 30|unsupported protocol/i,
+  );
+  expect(methods).toEqual(["getNetwork"]);
+});
+
+test("imported raised-cap results filter by actual verdict", async ({ page }) => {
+  await page.goto("/#run");
+  await page.locator("#report-file").setInputFiles(fixture("raised.json"));
+  await expect(page.getByRole("main")).toContainText(/local/i);
+  const select = page.locator("#filter");
+  await select.selectOption("FAIL");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("over-by-one");
+  await expect(main).not.toContainText("pay-2");
+  await select.selectOption("PASS");
+  await expect(main).toContainText("pay-2");
+  await expect(main).not.toContainText("over-by-one");
+});
+
+test("reversing the comparison changes a regression to a resolution", async ({ page }) => {
+  await page.goto("/#compare");
+  await action(page, "Compare runs").click();
+  const main = page.getByRole("main");
+  await expect(main).toContainText("over-by-one");
+  await expect(main).toContainText(/new.failure|regression/i);
+  await action(page, "Swap runs").click();
+  await action(page, "Compare runs").click();
+  await expect(main).toContainText(/resolved|resolution/i);
+  await expect(main).toContainText("over-by-one");
+});
+
+test("verify and export the seeded report without changing its contents", async ({ page }) => {
+  await page.goto("/#evidence");
+  await page.locator("#report-file").setInputFiles(fixture("seed-42.json"));
+  const report = JSON.parse(await readFile(fixture("seed-42.json"), "utf8"));
+  await expect(page.getByRole("main")).toContainText(report.hash.slice(0, 8));
+  await action(page, "Verify evidence").click();
+  await expect(page.getByRole("main")).toContainText(/verified|match|valid/i);
+  expect(JSON.parse(await download(page, "Download report"))).toEqual(report);
+});
+
+test("tampering with an imported report prevents verification", async ({ page }) => {
+  await page.goto("/#evidence");
+  const report = JSON.parse(await readFile(fixture("corrected.json"), "utf8"));
+  report.hash = "0".repeat(64);
+  await page.locator("#report-file").setInputFiles({
+    name: "modified.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(report)),
+  });
+  await expect(page.getByRole("main")).toContainText(/checksum mismatch/i);
+});
+
+const views = [
+  ["PermitSpec", "spec"],
+  ["Inspector", "inspect"],
+  ["Compare", "compare"],
+  ["Evidence", "evidence"],
+  ["Guide", "guide"],
+  ["Test run", "run"],
+] as const;
+
+for (const width of [320, 375, 390, 428, 768, 1024, 1440]) {
+  test(`navigation and reflow at ${width}px`, async ({ page }, info) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 960 });
+    async function checkView(name: string) {
+      await expect(page.getByRole("main")).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      const issues = await page.evaluate(() => ({
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        missing: [...document.images]
+          .filter((image) => !image.naturalWidth)
+          .map((image) => image.src),
+      }));
+      expect.soft(issues.overflow, `${name} page overflow`).toBeLessThanOrEqual(1);
+      expect.soft(issues.missing, `${name} broken images`).toEqual([]);
+      if (width === 320 || width === 1440 || name === "home" || name === "run") {
+        await page.screenshot({
+          path: info.outputPath(`${name}.png`),
+          fullPage: true,
+          animations: "disabled",
+        });
+      }
+    }
+    await page.goto("/");
+    await checkView("home");
+    await link(page, "Open recorded run").click();
+    await expect(page.locator("#filter")).toBeVisible();
+    for (const [name, route] of views) {
+      await page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`#${route}$`));
+      await checkView(route);
+    }
+    expect(errors).toEqual([]);
+  });
+}

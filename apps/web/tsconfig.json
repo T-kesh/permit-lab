@@ -1,0 +1,8 @@
+{
+ "compilerOptions": {
+  "target":"ES2023","module":"ESNext","moduleResolution":"Bundler",
+  "resolveJsonModule":true,"allowImportingTsExtensions":true,"noEmit":true,
+  "strict":true,"types":["node"],"skipLibCheck":true,"lib":["DOM","DOM.Iterable","ES2023"]
+ },
+ "include":["*.ts","../../playwright.config.ts","../../tests/e2e/*.ts"]
+}

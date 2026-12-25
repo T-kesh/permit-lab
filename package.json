@@ -8,17 +8,20 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p apps/web",
     "build": "tsc && node scripts/stage.mjs",
-    "lint": "biome check packages apps/cli tests/integration scripts/capture.ts",
-    "format": "biome check --write packages apps/cli tests/integration scripts/capture.ts",
+    "lint": "biome check packages apps/cli tests/integration scripts/capture.ts apps/web tests/e2e playwright.config.ts",
+    "format": "biome check --write packages apps/cli tests/integration scripts/capture.ts apps/web tests/e2e playwright.config.ts",
     "test": "node --test --test-isolation=none packages/*/*.test.ts tests/integration/*.test.ts",
     "test:local": "node tests/integration/sequence.ts",
     "test:proof": "node --test --test-isolation=none scripts/deploy-testnet/*.test.mjs",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:proof",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:proof && pnpm build:studio",
     "cli": "node apps/cli/index.ts",
     "capture": "node scripts/capture.ts",
-    "package:cli": "node scripts/package-cli.mjs"
+    "package:cli": "node scripts/package-cli.mjs",
+    "studio": "node scripts/studio.mjs --serve",
+    "build:studio": "node scripts/studio.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
