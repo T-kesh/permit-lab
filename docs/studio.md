@@ -4,6 +4,8 @@ After [installation](../README.md#how-to-run), run `pnpm studio` in the project 
 
 ## From an expectation to a release decision
 
+On the home page, switch between **Testnet**, **Raised · 6 XLM** and **Fixed · 5 XLM**. Each setting loads a recorded report. The example excerpt stays fixed while the observed payment decisions change. **Inspect this run** opens that exact report. **Open recorded run** always opens the Testnet recording. Selecting a different example never signs or broadcasts a payment. On phones the results appear above the YAML excerpt.
+
 1. **PermitSpec** opens the payment example. Edit a quoted amount, validate the draft and review the resulting local plan. The CLI executes a file saved with **Download spec**. See [supported fields](spec.md) and [execution limits](execution.md). The editor and loaded reports are independent. Editing a draft never reinterprets an earlier report.
 2. **Test run** lists four real captures. Select **Raised cap**, filter for FAIL and expand the payment. The signer spent one stroop more than intended. Switch to **Corrected cap** and compare the recorded changes in balance and policy usage. To use a fresh result, follow [signed local execution](../README.md#signed-local-execution) and import the output JSON. An imported report is historical even when just created.
 3. **Compare** starts with the correction as baseline and the higher cap as candidate. The new failure blocks release. Swap the two to see the correction. For custom reports, import each in **Test run**, select both by digest prefix, then compare. Seed, specifications, ordered scenarios, execution modes, identities and starting conditions determine compatibility. Read [comparison rules](ci.md) before acting.

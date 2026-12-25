@@ -1,5 +1,7 @@
 # PermitLab 0.1.0 release candidate
 
+**Studio update.** The original application and archive digests below identify the first evaluation kit. The [current interface](screens/studio.png) adds an interactive comparison on the landing page, explicit expected and observed columns and a separate editable plan preview. See the [updated checks](validation.md#studio-revision-on-25-december). Use the latest source to reproduce the revised UI. The original CLI and evidence remain compatible.
+
 25 December 2026 · [Tested application revision 99450d6](https://github.com/T-kesh/permit-lab/tree/99450d61d18c5e52fa2c0c8b6d025dce10eae857) · [GitHub Actions](https://github.com/T-kesh/permit-lab/actions/runs/51758443455)
 
 **Decision.** Ready for owner evaluation from source or the local distribution. The browser and signed local jobs passed on the application revision above. This report and the submission draft follow as documentation. No application was submitted, public Studio URL deployed or registry package published.

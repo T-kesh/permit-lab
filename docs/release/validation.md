@@ -25,6 +25,10 @@
 | Accessibility | Checked keyboard access and focus for quickstart, mobile reflow, reduced-motion screenshots, missing images and [color calculations](../design/studio.md). No screen-reader certification, physical device matrix, 400% desktop zoom session or exhaustive WCAG evaluation. |
 | Hosted workflow | [Signed controls](https://github.com/T-kesh/permit-lab/actions/runs/51673442428) passed. A transient GitHub REST 403 was resolved by reading the public Actions page and later checking the API again. See [candidate jobs](https://github.com/T-kesh/permit-lab/actions/runs/51758443455) for the browser and offline checks. |
 
+## Studio revision on 25 December
+
+The redesigned example keeps the specification fixed and switches between three real recordings. The workspace and proof suites passed again with 165 and 25 tests. The browser suite grew to 20 passing tests. The two additions follow the selected recording to its report and verify that editing a draft cannot change the fixed example. The seven viewport widths passed reflow and navigation checks. In Chrome the updated Inspector read the Testnet policy at ledger 6435990, including the 5 XLM limit and 17280-ledger period. The Studio build includes two local font files and license notices.
+
 ## Reproduction scope
 
 The [status table](../status.md) tracks later integration and release gates. Hosted CI records apply only to the specific revisions shown. Personal eligibility, registration and any additional submission-form guidance remain with the owner. No customer validation, sponsorship, prizes or organizer endorsements have been established.

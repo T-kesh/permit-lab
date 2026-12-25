@@ -13,6 +13,7 @@ const mime = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
 };
 
@@ -40,6 +41,11 @@ export async function buildStudio() {
   }
   for (const name of ["index.html", "site.css", "mark.svg", "social.svg"]) {
     files.set(name, await readFile(join(root, "apps/web", name)));
+  }
+  for (const font of ["geist", "geist-mono"]) {
+    const base = join(root, "node_modules/@fontsource-variable", font);
+    files.set(`${font}.woff2`, await readFile(join(base, "files", `${font}-latin-wght-normal.woff2`)));
+    files.set(`${font}-LICENSE.txt`, await readFile(join(base, "LICENSE")));
   }
   for (const [name, contents] of files) {
     const path = resolve(output, name);

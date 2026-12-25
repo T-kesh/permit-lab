@@ -1,6 +1,12 @@
 # PermitLab Studio design brief
 
-Design proposal dated 24 December 2026. See [Studio](../studio.md) and the [validation log](../release/validation.md) for shipped behavior and completed checks. The implementation uses a visible two-row navigation on small screens and a larger responsive headline. Advanced editor highlighting and side-by-side scenario panes remain deferred.
+## Interface revision · 25 December
+
+The first screen presents an interactive example. Switch between a Testnet recording and two local cap settings while the same YAML excerpt stays visible. On narrow screens the changing results come first. Open the selected report to see the specification and observation in separate columns for every scenario. Compatible comparisons show both sets of decisions. Edited drafts have their own preview and cannot change the signed recordings.
+
+The revised wordmark uses a cutout P. The landing page pairs fine cobalt curves with a centered headline. The workspace uses Geist and Geist Mono with bundled licenses, visible navigation, keyboard controls and mobile payment rows. See [Studio](../studio.md) for shipped behavior. The initial brief below records the original targets.
+
+## Original proposal · 24 December
 
 ## First visit
 

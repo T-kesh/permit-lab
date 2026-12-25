@@ -7,6 +7,7 @@ import { plan } from "../../packages/engine/index.ts";
 import { type Report, verifyReport } from "../../packages/evidence/index.ts";
 import { compare } from "../../packages/reporting/index.ts";
 import { digest, parseSpec } from "../../packages/spec/index.ts";
+import { glyph, stellar, waves } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
 const repo = "https://github.com/T-kesh/permit-lab";
@@ -19,7 +20,7 @@ const esc = (s: unknown) =>
 const mono = (s: unknown) => `<code>${esc(s)}</code>`;
 const money = (s: string) =>
   `${BigInt(s) / 10000000n}.${s.padStart(7, "0").slice(-7)}`.replace(/0+$/, "").replace(/\.$/, "");
-const brand = `<a class="brand" href="#home"><img alt="" src="./mark.svg" width="33" height="33">PermitLab</a>`;
+const brand = `<a class="brand" href="#home"><img alt="" src="./mark.svg" width="31" height="31">PermitLab</a>`;
 const nav = {
   run: "Test run",
   spec: "PermitSpec",
@@ -50,7 +51,7 @@ let selected = 0,
 const get = (i: number) => reports[i];
 const q = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const btn = (id: string, title: string, primary = false) =>
-  `<button id="${id}" class="${primary ? "primary" : ""}">${title}</button>`;
+  `<button id="${id}" class="${primary ? "primary" : ""}">${id === "save" || id === "export" ? glyph("download") : id === "copyhash" ? glyph("copy") : id === "verify" ? icon(4) : ""}${title}</button>`;
 const on = (id: string, fn: () => void) => q(id)?.addEventListener("click", fn);
 const status = '<p id="feedback" role="status" aria-live="polite"></p>';
 function feedback(message: string, error = false) {
@@ -65,62 +66,150 @@ function field(id: string, label: string, value: number) {
   return `<label>${label}<select id="${id}">${reports.map((_, i) => `<option ${value === i ? "selected" : ""} value="${i}">${esc(names[i])}</option>`).join("")}</select></label>`;
 }
 const file = (id: string, label: string, accept = ".json") =>
-  `<label class="file">${label}<input type="file" id="${id}" accept="${accept}"></label>`;
+  `<label class="file">${glyph("upload")}${label}<input type="file" id="${id}" accept="${accept}"></label>`;
 const pair = (key: string, value: unknown) =>
   `<div class="pair"><dt>${esc(key)}</dt><dd>${mono(value)}</dd></div>`;
 const runSource = (r: Report) =>
   `${selected > 3 ? "Imported report" : "Recorded example"} · ${r.environment === "local" ? "Local Soroban (test asset in XLM units)" : "Stellar Testnet"} · ${new Date(r.capturedAt).toISOString().slice(0, 10)} UTC`;
+let previewIndex = 0;
+const prettyMode = (mode?: string) =>
+  ({
+    local: "Local Soroban",
+    "enforced-simulation": "Enforced simulation",
+    "confirmed-testnet": "Confirmed on Testnet",
+  })[mode as "local" | "confirmed-testnet" | "enforced-simulation"] ?? "Incomplete";
+
+function codeExcerpt() {
+  const lines = sample.trimEnd().split(/\r?\n/);
+  return lines
+    .map((line, i) => {
+      if (!/^(limit:|steps:| {2}- id:| {4}amount:| {4}expected:)/.test(line)) return "";
+      const k = line.indexOf(":") + 1;
+      return `<div><span>${i + 1}</span><code>${esc(line.slice(0, k))}<b>${esc(line.slice(k))}</b></code></div>`;
+    })
+    .join("");
+}
+function previewBody() {
+  const r = get(previewIndex);
+  const denied = r.run.steps[1].observed === "deny";
+  return `<div class="example-grid">
+ <section class="codebox"><div class="pane-heading">${glyph("file")}permit.yaml <a href="#spec">Edit spec ${glyph("arrow", 15)}</a></div><div class="excerpt" aria-label="Excerpt of payment specification">${codeExcerpt()}</div></section>
+ <section class="output"><div class="pane-heading">${glyph("run")}Test results <span class="count">${r.results.filter((s) => s.verdict === "PASS").length} of ${r.results.length} passed</span></div>
+ ${r.results.map((s, i) => `<div class="event"><span class="symbol ${s.verdict === "PASS" ? "success" : "failure"}">${glyph(s.verdict === "PASS" ? "check" : "cross", 15)}</span><div><strong>${money(r.run.steps[i].amount)} XLM</strong> <small>${prettyMode(s.observation?.mode)}</small></div><span class="decision">${s.observation?.observed === "allow" ? "Allowed" : "Denied"}</span></div>`).join("")}
+ <div class="insight ${denied ? "" : "failure"}">${denied ? "The account denied the second payment. It was one stroop over the limit." : "The 6 XLM cap let the signer exceed the intended limit by one stroop."}</div>
+ </section></div><div class="panel-foot"><span>${glyph("history", 16)}Recorded ${r.environment === "local" ? "locally" : "on Stellar Testnet"} · ${esc(r.capturedAt.slice(0, 10))}</span><a id="details" href="#run">Inspect this run ${glyph("arrow", 15)}</a></div>`;
+}
 function landing() {
-  const r = get(0);
-  const [first, second] = r.run.steps;
-  return `<div class="home"><header>${brand}<nav><a href="#guide">Guide</a><a href="${repo}">GitHub ↗</a><a class="button" href="#run">Studio <span aria-hidden="true">→</span></a></nav></header>
- <main><div class="intro"><div class="pitch">
- <div class="kicker"><i></i> Stellar smart accounts</div>
- <h1>Test permissions<br>before <em>trusting</em><br><em>them.</em></h1>
- <p>Define what a signer can spend. Run signed payments against a Stellar smart account and catch permission changes before release.</p>
- <div class="actions"><a id="recorded" class="button primary" href="#run">Open recorded run <span aria-hidden="true">→</span></a><a href="#guide">Read quickstart</a></div>
- </div>
- <div class="blueprint"><div class="ticket">
- <div class="flex"><strong>Spending limit</strong><span class="ref">RULE 01</span></div>
- <div class="big">${money(r.fixtureLimit)} <small>XLM</small></div>
- <div class="ruler"><b></b><i></i></div>
- <div class="flex small"><span>${money(first.after.spent)} spent</span><span>${money(String(BigInt(r.fixtureLimit) - BigInt(first.after.spent)))} remaining</span></div>
- <div class="receipt"><div><strong>First payment</strong><small>Confirmed on Testnet</small></div><code>${money(first.amount)} XLM</code></div>
- <div class="receipt"><div><strong>Next payment</strong><small>Enforced simulation</small></div><code>${money(second.amount).slice(0, -1)}<mark>${second.amount.slice(-1)}</mark> XLM</code></div>
- <div class="note"><strong>✓ Denied as expected</strong><span>One stroop over the limit</span></div>
- </div><div class="annotation">Recorded on Stellar Testnet · 24 Dec 2026</div></div></div>
- <section class="strip"><div><b>01</b><h2>Define the rule</h2><p>Write expected payments and denials in YAML or JSON.</p><a href="#spec">View PermitSpec →</a></div><div><b>02</b><h2>Compare behavior</h2><p>See how the same signer behaves under two different limits.</p><a href="#compare">Compare runs →</a></div><div><b>03</b><h2>Check the evidence</h2><p>Review balances, error codes and transaction references.</p><a href="#evidence">Verify evidence →</a></div></section>
- </main><footer>PermitLab · Open source under MIT<a href="${repo}">Source code ↗</a></footer></div>`;
+  return `<div class="home"><header><div class="wrap">${brand}
+ <nav><a href="#demo">Example</a><a href="#guide">Documentation</a><a href="${repo}">GitHub ${glyph("upRight", 14)}</a></nav>
+ <a class="button ink" href="#run">Open Studio ${glyph("upRight", 15)}</a></div></header>
+ <main>
+ <section class="intro">${waves()}<div class="pitch">
+ <div class="kicker">${stellar} Stellar smart accounts</div>
+ <h1>Test permissions<br>before trusting them<span>.</span></h1>
+ <p>Set a spending limit, run signed payments and catch changes in what your Stellar smart account allows.</p>
+ <div class="actions"><a id="recorded" class="button primary" href="#run">Open recorded run ${glyph("arrow")}</a><a class="button" href="#guide">${glyph("book")}Read quickstart</a></div>
+ </div></section>
+ <section id="demo" class="demo" aria-label="Recorded payment example">
+ <div class="demo-top"><div class="example-title"><span class="square">${glyph("lab", 20)}</span><h2>Spending limit</h2></div>
+ <div class="choices" role="group" aria-label="Select a recorded fixture">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
+ <div id="output" aria-live="polite">${previewBody()}</div></section>
+ <section class="workflow wrap"><div><h2>What changes when the limit goes up?</h2><p>The same signer tries to spend 3.0000001 XLM after spending 2. Compare the two local runs to see why one passes and the other fails.</p><a href="#compare">Compare runs ${glyph("arrow")}</a></div>
+ <div class="next-steps"><a href="#spec">${icon(1)} Write a payment rule ${glyph("arrow")}</a><a href="#inspect">${icon(2)} Inspect a Testnet account ${glyph("arrow")}</a><a href="#evidence">${icon(4)} Check a report ${glyph("arrow")}</a></div></section>
+ </main><footer class="wrap">${brand}<span>Open source under MIT</span><a href="${repo}">GitHub ${glyph("upRight", 14)}</a></footer></div>`;
+}
+function landingEvents() {
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
+    button.onclick = () => {
+      previewIndex = Number(button.dataset.run);
+      for (const item of document.querySelectorAll("[data-run]"))
+        item.setAttribute("aria-pressed", String(item === button));
+      q("output").innerHTML = previewBody();
+    };
+  }
+  q("output").onclick = (e) => {
+    if ((e.target as Element).closest("#details")) {
+      selected = previewIndex;
+      filter = "all";
+    }
+  };
+  if (location.hash === "#demo") {
+    q("demo").scrollIntoView();
+    q("demo").querySelector("button")?.focus({ preventScroll: true });
+  }
 }
 function context() {
-  return `<div class="actions context">${field("selected", "Run", selected)}${file("report-file", "Import report")}${btn("save", "Download report")}</div><p class="small">${runSource(get(selected))}</p>${status}`;
+  return `<div class="context">${field("selected", "Run", selected)}<div class="actions">${file("report-file", "Import report")}${btn("save", "Download report")}</div></div><p class="small source-line">${glyph("history", 16)}<span>${runSource(get(selected))}</span></p>${status}`;
 }
 function runPage() {
   const r = get(selected);
-  return `${context()}<div class="stats"><div>Required checks<strong>${r.results.filter((i) => i.verdict === "PASS").length} of ${r.results.length} passed</strong></div><div>Expected cap<strong>${money(r.spec.limit)} XLM</strong></div><div>Fixture cap<strong>${money(r.fixtureLimit)} XLM</strong></div></div>
- <div class="flex"><h2>Payment sequence</h2><label>Filter<select id="filter">${["all", "PASS", "FAIL", "INCONCLUSIVE", "UNSUPPORTED", "ERROR"].map((v) => `<option ${v === filter ? "selected" : ""} value="${v}">${v === "all" ? "All results" : v}</option>`).join("")}</select></label></div>
+  const passed = r.results.filter((i) => i.verdict === "PASS").length;
+  const valid = passed === r.results.length;
+  const exceeded = BigInt(r.fixtureLimit) > BigInt(r.spec.limit);
+  const mark = valid ? "success" : "failure";
+  return `${context()}
+ <section class="run-overview"><div class="stats">
+ <div><span>Required checks</span><strong class="${mark}"><span class="symbol ${mark}">${glyph(valid ? "check" : "cross")}</span>${passed} of ${r.results.length} passed</strong></div>
+ <div><span>Expected cap</span><strong>${money(r.spec.limit)} <small>XLM</small></strong></div>
+ <div><span>Fixture cap</span><strong${exceeded ? ' class="failure"' : ""}>${money(r.fixtureLimit)} <small>XLM</small></strong></div>
+ </div>
+ <div class="section-heading"><h2>Payment sequence</h2><label>Filter<select id="filter">${["all", "PASS", "FAIL", "INCONCLUSIVE", "UNSUPPORTED", "ERROR"].map((v) => `<option ${v === filter ? "selected" : ""} value="${v}">${v === "all" ? "All results" : v}</option>`).join("")}</select></label></div>
+ <div class="grid-head"><span>Scenario</span><span>Amount</span><span>Expected</span><span>Observed</span><span>Result</span></div>
  <div class="rows">${
    r.results
      .filter((i) => filter === "all" || filter === i.verdict)
      .map((i) => {
        const o = i.observation;
-       return `<details data-scenario="${i.id}"><summary><span>${pill(i.verdict)}<b>${esc(i.id)}</b></span><span>${o ? `${money(o.amount)} XLM` : ""} <code>${esc(o?.mode ?? "incomplete")}</code></span></summary>
- <p>${esc(i.reason)}</p><dl>${pair("Expected", i.expected)}${pair("Observed", o?.observed ?? "unknown")}${o ? pair("Ledger", o.ledger) + pair("Policy error", o.code ?? "None") + pair("Wallet · XLM", `${money(o.before.wallet)} → ${money(o.after.wallet)}`) + pair("Recipient · XLM", `${money(o.before.recipient)} → ${money(o.after.recipient)}`) + pair("Spent · XLM", `${money(o.before.spent)} → ${money(o.after.spent)}`) : ""}</dl></details>`;
+       return `<details data-scenario="${esc(i.id)}"><summary>
+ <span class="case"><b>${esc(i.id)}</b><small>${prettyMode(o?.mode)}</small></span><code>${o ? `${money(o.amount)} XLM` : "—"}</code>
+ <span class="expected"><small>Expected</small>${esc(i.expected)}</span><span class="observed"><small>Observed</small>${esc(o?.observed ?? "unknown")}</span>${pill(i.verdict)}${glyph("down", 16)}</summary>
+ <div class="details"><p>${esc(i.reason)}</p>
+ ${
+   o
+     ? `<dl>${pair("Ledger", o.ledger)}${pair("Policy error", o.code ?? "None")}</dl>
+ <div class="balance">${[
+   ["Wallet", "wallet"],
+   ["Recipient", "recipient"],
+   ["Spent", "spent"],
+ ]
+   .map(
+     ([label, key]) =>
+       `<div>${label} · XLM<code>${money(o.before[key as keyof typeof o.before])} → ${money(o.after[key as keyof typeof o.after])}</code></div>`,
+   )
+   .join("")}</div>`
+     : ""
+ }
+ </div></details>`;
      })
-     .join("") || "<p>No results match this filter.</p><button id=clear>Clear filters</button>"
+     .join("") ||
+   '<div class="details"><p>No payments match your filter.</p><button id="clear">Clear filters</button></div>'
  }</div>
- <p class="small">Expand a payment for balances and diagnostics. <a href="#guide">Reproduce the sequence with the CLI</a>.</p>
- <div class="actions"><a href="#evidence">Review evidence →</a><a href="#compare">Compare runs →</a></div>`;
+ <div class="panel-foot"><span>Expand a payment to check balances.</span><a href="#evidence">Review evidence ${glyph("arrow", 15)}</a></div></section>
+ <div class="actions"><a class="button primary" href="#compare">Compare runs ${glyph("arrow")}</a><a href="#guide">Reproduce with the CLI</a></div>`;
 }
 function comparePage() {
   const diff = compare(get(base), get(candidate));
   return `<p>Compare the same payment sequence before and after a change. Import other reports from <a href="#run">Test run</a>.</p>
  <div class="actions context">${field("baseline", "Baseline", base)}${field("candidate", "Candidate", candidate)}${btn("compare", "Compare runs", true)}${btn("swap", "Swap runs")}</div>
  <section id="comparison"><h2>${!diff.compatible ? "Incompatible runs" : diff.exitCode === 2 ? "Candidate failed a required check" : "All candidate checks passed"}</h2>
- <div class="compare-caps">${[base, candidate].map((index, i) => `<div><strong>${i === 0 ? "Baseline" : "Candidate"} · ${money(get(index).fixtureLimit)} XLM</strong><p class="small">${index > 3 ? "Imported" : "Recorded"} · ${esc(get(index).environment)} · ${esc(get(index).capturedAt)}</p></div>`).join("")}</div>
- <p>Exit ${diff.exitCode} · ${esc(names[base])} → ${esc(names[candidate])}</p>
+ <div class="compare-caps">${[base, candidate]
+   .map(
+     (index, i) =>
+       `<div><strong>${i === 0 ? "Baseline" : "Candidate"} · ${money(get(index).fixtureLimit)} XLM</strong><p class="small">${index > 3 ? "Imported" : "Recorded"} · ${esc(get(index).environment)} · ${esc(get(index).capturedAt)}</p>${
+         diff.compatible
+           ? `<div class="change-list">${get(index)
+               .results.map(
+                 (item) =>
+                   `<div><code>${esc(item.id)}</code><span class="observed">${esc(item.observation?.observed ?? "unknown")}</span>${pill(item.verdict)}</div>`,
+               )
+               .join("")}</div>`
+           : ""
+       }</div>`,
+   )
+   .join("")}</div>
+ <div class="panel-foot"><span>${esc(names[base])} → ${esc(names[candidate])}</span><code>Exit ${diff.exitCode}</code></div>
  ${diff.warnings.map((w) => `<p class="wait">${esc(w)}</p>`).join("")}
- ${diff.changes.map((c) => `<div class="change"><b class="${c.kind === "regression" ? "problem" : c.kind === "resolved" ? "ok" : ""}">${esc(c.kind)}</b><div>${mono(c.id)}<p>${esc(c.detail)}</p></div></div>`).join("") || "No changes detected."}</section>${status}`;
+ ${diff.changes.map((c) => `<div class="change"><b class="${c.kind === "regression" ? "problem" : c.kind === "resolved" ? "ok" : ""}">${esc(c.kind)}</b><div>${c.kind === "configuration" ? "" : mono(c.id)}<p>${c.kind === "configuration" ? `The cap changed from ${money(get(base).fixtureLimit)} to ${money(get(candidate).fixtureLimit)} XLM.` : esc(c.detail)}</p></div></div>`).join("") || "No changes detected."}</section>${status}`;
 }
 function evidencePage() {
   const r = get(selected),
@@ -132,14 +221,14 @@ function evidencePage() {
  ${r.environment === "testnet" ? "<p>The denial was simulated. Use the CLI to check confirmed transactions separately. The explorer link shares the transaction hash with Stellar Expert.</p>" : ""}`;
 }
 function specPage() {
-  return `<p>Write independent expectations in YAML or JSON. Quote XLM amounts and set each expected decision to allow or deny. Changes stay in this tab. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
+  return `<p>Set the payment amounts and expected decisions in YAML or JSON. Quote XLM amounts. Changes stay in this tab. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
  <div class="actions">${btn("validate", "Validate spec", true)}${file("spec-file", "Import spec", ".yaml,.yml,.json")}${btn("export", "Download spec")}</div>${status}
- <label>Specification<textarea id="spec-editor" spellcheck="false" autocomplete="off">${esc(draft)}</textarea></label>
- <div id="preview"></div>`;
+ <div class="editor-grid"><label><span class="pane-heading">${glyph("file")}permit.yaml</span><textarea id="spec-editor" spellcheck="false" autocomplete="off">${esc(draft)}</textarea></label>
+ <div id="preview"></div></div>`;
 }
 function inspector() {
   const r = get(selected);
-  return `<p>Read rules 0 and 1 on a compatible Testnet account. Inspect account sends the address to the Stellar Testnet RPC. It never signs a transaction.</p>
+  return `<p>Check rules 0 and 1 on a compatible account. Inspection sends the public address to Stellar Testnet RPC. It never signs a transaction.</p>
  <label>Contract address<input id="account" value="${r.environment === "testnet" ? r.run.identity.account : get(0).run.identity.account}" autocomplete="off"></label>
  <div class="actions">${btn("inspect", "Inspect account", true)}</div>${status}
  <div id="inspection"><h2>Recorded Testnet account</h2><p>24 December 2026 · Example from the signed experiment</p><dl>${pair("Account", get(0).run.identity.account)}${pair("Admin", get(0).run.identity.admin)}${pair("Spender", get(0).run.identity.spender)}${pair("Policy", get(0).run.identity.policy)}${pair("Limit", `${money(get(0).fixtureLimit)} XLM`)}${pair("Window", `${get(0).spec.windowLedgers} ledgers`)}</dl></div>`;
@@ -263,18 +352,18 @@ function events() {
       if (!active() || snapshot !== draft) return;
       feedback(`Valid PermitSpec · ${spec.steps.length} steps`);
       q("preview").innerHTML =
-        `<h2>Local plan</h2>${local.unsupported ? `<p class="wait">${esc(local.unsupported)}</p>` : `<dl>${spec.steps.map((s) => pair(s.id, `${s.actor} · ${s.action} ${money(s.amount)} XLM · expect ${s.expected}`)).join("")}</dl>`}${mono(hash)}`;
+        `<h2>Local plan</h2>${local.unsupported ? `<p class="wait">${esc(local.unsupported)}</p>` : `<p class="small">${money(spec.limit)} XLM limit · ${spec.windowLedgers.toLocaleString("en-US")} ledgers</p>${spec.steps.map((s) => `<div class="plan-step"><div class="flex"><b>${esc(s.id)}</b><small>Expect ${esc(s.expected)}</small></div><p>${esc(s.actor)} · ${esc(s.action)} ${money(s.amount)} XLM</p></div>`).join("")}`}<p class="small">Spec digest</p>${mono(hash)}`;
     } catch (e) {
       if (active()) {
         feedback(e instanceof Error ? e.message : "Invalid specification", true);
-        q("preview").replaceChildren();
+        q("preview").textContent = "Correct the validation error to preview the scenario.";
       }
     }
   };
   if (view === "spec") {
     q<HTMLTextAreaElement>("spec-editor").oninput = (e) => {
       draft = (e.target as HTMLTextAreaElement).value;
-      q("preview").replaceChildren();
+      q("preview").textContent = "Validate your draft to see the payment sequence here.";
       feedback("Edited · Validate to preview changes.");
     };
     on("validate", validate);
@@ -351,6 +440,7 @@ function render() {
   if (!Object.hasOwn(nav, view)) {
     view = "home";
     root.innerHTML = landing();
+    landingEvents();
     on("recorded", () => {
       selected = 0;
       filter = "all";
@@ -368,7 +458,7 @@ function render() {
     guide,
   };
   document.title = `${nav[route]} · PermitLab`;
-  root.innerHTML = `<div class="shell"><button id="skip">Skip to results</button><aside>${brand}<div class="small">Studio</div>
+  root.innerHTML = `<div class="shell"><button id="skip">Skip to results</button><aside>${brand}<div class="nav-label">Workspace</div>
  <nav>${Object.entries(nav)
    .map(
      ([id, text], i) =>
@@ -376,7 +466,7 @@ function render() {
    )
    .join("")}</nav>
  <a href="${repo}" class="source">GitHub ↗</a></aside>
- <main><div class="flex bar"><strong>Payment account</strong><span class="small">Read-only Studio</span></div>
+ <main><div class="flex bar"><div class="crumb">${glyph("lab", 18)} Payment account <span>/</span> <b>${nav[route]}</b></div><span class="small">${glyph("network", 15)} Read-only Studio</span></div>
  <article><h1 tabindex="-1">${nav[route]}</h1>${pages[route]()}</article></main></div>`;
   on("skip", () => root.querySelector("h1")?.focus());
   events();
@@ -387,6 +477,7 @@ try {
   render();
   addEventListener("hashchange", () => {
     render();
+    if (location.hash === "#demo") return;
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   });

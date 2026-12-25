@@ -15,7 +15,7 @@ Started 24 December 2026 at 20:44 UTC, about 119 hours before the published dead
 | 8 - Evidence | Verified | [Evidence](evidence.md) round trips, 26 tests, four real captures. Checksums cannot authenticate a producer. |
 | 9 - CLI and SDK | Verified | [Offline tarball install](cli-packaging.md), strict TypeScript consumer and 18 CLI tests passed. Registry publication is outside this release. |
 | 10 - CI | Verified | [Signed push gate](https://github.com/T-kesh/permit-lab/actions/runs/51758079626), raised and corrected caps and evidence upload. PR-only base selection has no live PR exercise. |
-| 11 · Studio | Verified locally | [Browser workflow](studio.md), 18 tests at seven widths, four genuine reports and a live read of rules 0 and 1 at ledger 6433012. |
+| 11 · Studio | Verified locally | [Browser workflow](studio.md), 20 tests at seven widths, four genuine reports and a live read of rules 0 and 1 at ledger 6435990. |
 | 12 · Release | In progress | [Candidate report](release/report.md), [review](release/security-review.md), clean install, packaged CLI replay and [submission kit](release/submission.md). Owner eligibility, registration and release decisions pending. |
 | Public Studio | Blocked | Deployment requires owner authorization and a host supporting the security headers. No production URL tested. |
 | Hosted monitoring and billing | Deferred | Validate demand first |

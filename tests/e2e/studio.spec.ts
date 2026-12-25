@@ -176,6 +176,46 @@ test("tampering with an imported report prevents verification", async ({ page })
   await expect(page.getByRole("main")).toContainText(/checksum mismatch/i);
 });
 
+test("switching the preview changes the recorded decisions and opens the matching report", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const demo = page.locator("#demo");
+  await expect(demo).toContainText("Confirmed on Testnet");
+  await demo.getByRole("button", { name: /Raised/ }).click();
+  await expect(demo).toContainText("1 of 2 passed");
+  await expect(demo.locator(".decision")).toHaveText(["Allowed", "Allowed"]);
+  await expect(demo).toContainText("Recorded locally");
+  await demo.getByRole("button", { name: /Fixed/ }).click();
+  await expect(demo).toContainText("2 of 2 passed");
+  await expect(demo.locator(".decision")).toHaveText(["Allowed", "Denied"]);
+  await demo.getByRole("button", { name: /Raised/ }).click();
+  await demo.getByRole("link", { name: /Inspect this run/ }).click();
+  await expect(page.locator("#selected option:checked")).toHaveText("Raised cap");
+  const row = page.locator('[data-scenario="over-by-one"]');
+  await expect(row.locator(".expected")).toContainText("deny");
+  await expect(row.locator(".observed")).toContainText("allow");
+  await expect(row.locator(".verdict")).toContainText("FAIL");
+  await row.locator("summary").click();
+  await expect(row.locator(".balance")).toContainText("5.0000001");
+});
+
+test("a changed draft stays separate from the example and requires new validation", async ({
+  page,
+}) => {
+  await page.goto("/#spec");
+  const editor = page.locator("#spec-editor");
+  await expect(page.locator("#preview")).toContainText("5 XLM limit");
+  await editor.fill((await editor.inputValue()).replace('limit: "5"', 'limit: "6"'));
+  await expect(page.locator("#preview")).not.toContainText("5 XLM limit");
+  await action(page, "Validate spec").click();
+  await expect(page.locator("#preview")).toContainText("6 XLM limit");
+  await link(page, "PermitLab").click();
+  await expect(page.locator(".excerpt")).toContainText('limit: "5"');
+  await page.locator(".codebox a").click();
+  await expect(editor).toHaveValue(/limit: "6"/);
+});
+
 const views = [
   ["PermitSpec", "spec"],
   ["Inspector", "inspect"],

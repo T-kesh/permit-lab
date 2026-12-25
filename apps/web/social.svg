@@ -1,1 +1,49 @@
-<svg viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="630" fill="#f5f8ff"/><g font-family="Arial,sans-serif" font-weight="700" fill="#101e37"><text x="85" y="126" font-size="52">PermitLab</text><text x="80" y="310" font-size="103" letter-spacing="-5">Test permissions</text><text x="80" y="419" font-size="103" letter-spacing="-5" fill="#1748df">before trusting them.</text></g><path stroke="#1748df" stroke-width="10" d="M85 520h1000m-70-40v80"/><path fill="#1748df" d="M1095 503h34v34h-34z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#f8faff"/>
+  <defs>
+   <g id="bundle" fill="none" stroke="#304ffe" stroke-width="1">
+   <path d="M-20 85C147 42 163 572 295 490S510 690 610 705" opacity="0.22"/>
+   <path d="M-20 96C147 59 163 558 295 494S510 690 610 705" opacity="0.24"/>
+   <path d="M-20 107C147 76 163 544 295 498S510 690 610 705" opacity="0.26"/>
+   <path d="M-20 118C147 93 163 530 295 502S510 690 610 705" opacity="0.28"/>
+   <path d="M-20 129C147 110 163 516 295 506S510 690 610 705" opacity="0.30"/>
+   <path d="M-20 140C147 127 163 502 295 510S510 690 610 705" opacity="0.33"/>
+   <path d="M-20 151C147 144 163 488 295 514S510 690 610 705" opacity="0.35"/>
+   <path d="M-20 162C147 161 163 474 295 518S510 690 610 705" opacity="0.37"/>
+   <path d="M-20 173C147 178 163 460 295 522S510 690 610 705" opacity="0.39"/>
+   <path d="M-20 184C147 195 163 446 295 526S510 690 610 705" opacity="0.41"/>
+   <path d="M-20 195C147 212 163 432 295 530S510 690 610 705" opacity="0.43"/>
+   <path d="M-20 206C147 229 163 418 295 534S510 690 610 705" opacity="0.45"/>
+   <path d="M-20 217C147 246 163 404 295 538S510 690 610 705" opacity="0.47"/>
+   <path d="M-20 228C147 263 163 390 295 542S510 690 610 705" opacity="0.49"/>
+   <path d="M-20 239C147 280 163 376 295 546S510 690 610 705" opacity="0.51"/>
+   <path d="M-20 250C147 297 163 362 295 550S510 690 610 705" opacity="0.54"/>
+   <path d="M-20 261C147 314 163 348 295 554S510 690 610 705" opacity="0.56"/>
+   <path d="M-20 272C147 331 163 334 295 558S510 690 610 705" opacity="0.58"/>
+   <path d="M-20 283C147 348 163 320 295 562S510 690 610 705" opacity="0.60"/>
+   <path d="M-20 294C147 365 163 306 295 566S510 690 610 705" opacity="0.62"/>
+   <path d="M-20 305C147 382 163 292 295 570S510 690 610 705" opacity="0.64"/>
+   <path d="M-20 316C147 399 163 278 295 574S510 690 610 705" opacity="0.66"/>
+   <path d="M-20 327C147 416 163 264 295 578S510 690 610 705" opacity="0.68"/>
+   <path d="M-20 338C147 433 163 250 295 582S510 690 610 705" opacity="0.70"/>
+   <path d="M-20 349C147 450 163 236 295 586S510 690 610 705" opacity="0.72"/>
+   <path d="M-20 360C147 467 163 222 295 590S510 690 610 705" opacity="0.74"/>
+   <path d="M-20 371C147 484 163 208 295 594S510 690 610 705" opacity="0.77"/>
+   <path d="M-20 382C147 501 163 194 295 598S510 690 610 705" opacity="0.79"/>
+   <path d="M-20 393C147 518 163 180 295 602S510 690 610 705" opacity="0.81"/>
+   <path d="M-20 404C147 535 163 166 295 606S510 690 610 705" opacity="0.83"/>
+   <path d="M-20 415C147 552 163 152 295 610S510 690 610 705" opacity="0.85"/>
+   <path d="M-20 426C147 569 163 138 295 614S510 690 610 705" opacity="0.87"/>
+   </g>
+  </defs>
+  <use href="#bundle"/><use href="#bundle" transform="translate(1200 0) scale(-1 1)"/>
+  <g fill="#304ffe" transform="translate(491 113) scale(1.15)"><path d="M2 8 11 2h14a10 10 0 0 1 0 20h-6l4-7h2a3 3 0 1 0 0-6H2Z"/><path d="M2 12h18L8 34H0l8-15H2z"/></g>
+  <g font-family="Arial, sans-serif" fill="#10121b" font-weight="bold">
+   <text x="543" y="146" font-size="36" letter-spacing="-1.9">PermitLab</text>
+   <g text-anchor="middle">
+    <text x="600" y="288" font-size="84" letter-spacing="-5">Test permissions</text>
+    <text x="600" y="380" font-size="84" letter-spacing="-5">before trusting them<tspan fill="#304ffe">.</tspan></text>
+    <text x="600" y="458" font-weight="normal" fill="#495573" font-size="25">Authorization tests for Stellar smart accounts</text>
+   </g>
+  </g>
+</svg>

@@ -1,5 +1,7 @@
 # Stellar dependency compatibility
 
+Studio bundles the Latin variable fonts [Geist and Geist Mono](https://github.com/vercel/geist-font) from Fontsource 5.3.1. The build ships their SIL Open Font License 1.1 notices as `geist-LICENSE.txt` and `geist-mono-LICENSE.txt`. Both typefaces load locally from the same origin.
+
 Research snapshot from 2026-12-24 UTC. The table distinguishes locally available tools, registry compatibility and upstream deployments. Only a signed execution with recorded dependencies establishes application compatibility. See [capability checks and executable pins](stellar-capabilities.md) for the Testnet observations.
 
 ## Environment and candidate versions
