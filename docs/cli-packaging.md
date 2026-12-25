@@ -38,6 +38,20 @@ console.log(plan(spec, "local"));
 
 Local execution needs a separately built trusted Soroban runner. Supply its absolute path using `--runner`. The JS package contains no platform-specific executable. Live writes require explicit Testnet opt-in outside CI. Use `npm uninstall @permitlab/cli` to remove the package. Files you created remain in your working directory.
 
+### Public API
+
+| Exports | Purpose |
+| --- | --- |
+| `parseSpec`, `validateNormalized`, `Spec` | Read YAML or JSON, or validate the internal integer-unit representation. |
+| `canonical`, `digest` | Serialize normalized data and compute its SHA-256 digest. |
+| `generate`, `plan` | Generate seeded payment cases and determine supported requests before execution. |
+| `inspectAccount` | Inspect the two supported Testnet rules using read-only RPC. |
+| `localAdapter`, `testnetAdapter`, `ExecutionAdapter` | Configure the trusted local binary or an isolated Testnet run. Executing with a write-enabled Testnet adapter creates a new account and submits transactions. |
+| `experiment`, `readExperiment` | Load the original public experiment as a run, optionally retain its capture time and check network references. |
+| `execute`, `evaluate`, `Run`, `Result`, `exitCode` | Execute through an adapter, evaluate observations against independent expectations and classify outcomes. |
+| `createReport`, `verifyReport`, `Report` | Produce and validate versioned evidence. |
+| `compare`, `Comparison` | Compare two verified runs. Reject incompatible evidence before interpreting behavior. |
+
 ## Build from the repository
 
 From a checkout with dependencies installed, run `node scripts/package-cli.mjs`. This builds the CLI, SDK declarations and Testnet helpers. It checks a fresh offline install, a recorded run, digest verification, regression comparison and an SDK consumer before copying the tarball to `dist/permitlab-cli-0.1.0.tgz`. The package embeds the current Git revision. Build release artifacts from a clean checkout of the intended commit.

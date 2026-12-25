@@ -13,6 +13,18 @@
 | Engine | 44 tests including an imported Testnet run, plus three generator tests | Passed after strengthening identity and window checks. Unit-only local vectors have no authority as execution evidence. |
 | Local host | cargo build, cargo fmt and four Rust tests, direct Windows to WSL execution | Signed local controls passed. The first TypeScript integration attempt failed because the build path in the temporary filesystem disappeared between WSL sessions. A rebuilt binary in the workspace target directory passed Windows-to-WSL integration, both directions of the cap comparison, and all four generated cases at seed 42. |
 
+## Release verification on 25 December
+
+| Check | Result |
+| --- | --- |
+| CLI, evidence and comparison | Four recorded reports, comparison in both directions, report import, a separate transaction checker and the [SDK package smoke test](../../scripts/package-cli.mjs) passed. Checksums cover content and cannot establish who produced it. |
+| Security follow-up | [Review findings](security-review.md) led to explicit trusted binary selection for installed packages and a module-relative path for checkouts. The packaged CLI refused implicit selection with exit 1. The explicit WSL path passed the signed controls. |
+| Clean installation | Cloned public GitHub revision `99450d6` with credential helpers disabled. Installed both lockfiles with lifecycle hooks disabled. `pnpm check` passed Biome, strict TypeScript, 165 workspace tests, 25 proof checks and builds. No skips. The README recorded diff returned 0. Packaged CLI and SDK installed in a new offline project and passed a strict consumer build. |
+| Browser | Initial strict type check needed Node types for the Playwright files. First Chrome suite stopped at 10 passes, 4 failures and 4 unexecuted cases. Clarified the guide copy and scoped duplicate labels to the navigation landmark. All 18 passed on repeat. Reviewed actual screenshots at 320, 375, 390, 428, 768, 1024 and 1440 px. Fixed a broken word at tablet width and the narrow verdict layout. All 18 passed again. |
+| Live browser inspection | The local preview sent only unsigned reads to the fixed Stellar endpoint. Chrome showed OpenZeppelin 0.8.0, two signers, the 5 XLM limit, 17280-ledger period and 2 XLM cached spend at policy ledger 6433012. The automated outage and unsupported-protocol cases control the network response and carry no execution claims. |
+| Accessibility | Checked keyboard access and focus for quickstart, mobile reflow, reduced-motion screenshots, missing images and [color calculations](../design/studio.md). No screen-reader certification, physical device matrix, 400% desktop zoom session or exhaustive WCAG evaluation. |
+| Hosted workflow | [Signed controls](https://github.com/T-kesh/permit-lab/actions/runs/51673442428) passed. A transient GitHub REST 403 was resolved by reading the public Actions page and later checking the API again. See [candidate jobs](https://github.com/T-kesh/permit-lab/actions/runs/51758443455) for the browser and offline checks. |
+
 ## Reproduction scope
 
 The [status table](../status.md) tracks later integration and release gates. Hosted CI records apply only to the specific revisions shown. Personal eligibility, registration and any additional submission-form guidance remain with the owner. No customer validation, sponsorship, prizes or organizer endorsements have been established.

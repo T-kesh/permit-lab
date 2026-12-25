@@ -25,6 +25,14 @@ This checks two existing evidence files offline, including their checksums and v
 
 See the [installable CLI and SDK guide](docs/cli-packaging.md) for a standalone tarball and offline installation. Build from source with `pnpm package:cli`.
 
+### Open Studio
+
+Run `pnpm studio` and open [the local preview](http://127.0.0.1:4173/). Choose **Open recorded run** for the actual Testnet capture. In **Compare**, review the regression and select **Swap runs** to see the correction. Edit a specification in the browser, run it locally with the CLI and import the exported report. **Inspector** can query a public Testnet account. Files stay in the tab and signing stays outside Studio.
+
+[Studio guide and troubleshooting](docs/studio.md) · [Recorded regression](docs/release/screens/regression.png) · [Mobile view](docs/release/screens/mobile.png)
+
+![Studio shows the raised limit corrected from 6 to 5 XLM and the failed payment test resolved](docs/release/screens/resolved.png)
+
 ### Developer workflow
 
 ```sh
@@ -73,6 +81,8 @@ flowchart LR
   Spec --> Engine
   Engine --> Proof[Evidence and verification]
   Proof --> Diff[Release comparison]
+  Proof --> Studio[Read-only Studio]
+  Diff --> CI[GitHub Actions]
 ```
 
 [Shared types and package boundaries](docs/architecture/0002-workspace.md) separate the execution environment from the assertions. [The Stellar adapter](docs/stellar-adapter.md) targets OpenZeppelin 0.8.0 with external Ed25519 signers and a single spending window. The [threat model](docs/security/threat-model.md) covers RPC trust, permissions, imports and CI. Tests cannot rule out all authorization defects. This software has not undergone a professional audit.
@@ -83,4 +93,8 @@ Run `pnpm check` for lint, strict type checks, unit and integration tests, build
 
 Codex agents assisted with research, implementation, testing and independent review. The project is under the [MIT license](LICENSE). See [dependency versions and licenses](docs/research/dependency-compatibility.md) and [contract sources](contracts/test-fixtures/README.md).
 
-Studio and release automation are still in development. No npm publication or public hosting is implied.
+Run `pnpm test:browser` for the Playwright suite. [GitHub Actions](docs/ci.md) runs the browser job and a separate signed local release check. A new behavioral failure exits 2. Missing or incompatible coverage also blocks the release. The checks target direct payments by the restricted signer within one spending window. Other account implementations, arbitrary calls, expiration, key rotation and replay are outside the supported scope.
+
+[Release report](docs/release/report.md) · [Security review](docs/release/security-review.md) · [Full Orbit demo and checklist](docs/release/submission.md)
+
+Studio is available as a local preview and static build. There is no public Studio deployment or npm release.

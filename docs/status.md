@@ -14,12 +14,15 @@ Started 24 December 2026 at 20:44 UTC, about 119 hours before the published dead
 | 7 - Comparison | Verified | Same spec on raised and corrected caps produced a regression (2) and resolution (0). [Hosted tests](https://github.com/T-kesh/permit-lab/actions/runs/51671655969) passed for the engine. |
 | 8 - Evidence | Verified | [Evidence](evidence.md) round trips, 26 tests, four real captures. Checksums cannot authenticate a producer. |
 | 9 - CLI and SDK | Verified | [Offline tarball install](cli-packaging.md), strict TypeScript consumer and 18 CLI tests passed. Registry publication is outside this release. |
-| 10 - CI | In progress | Exercise signed release gates on GitHub Actions. |
-| 11 · Studio | Not started | Read-only inspector and imported real evidence |
-| 12 · Release | Not started | Independent review, clean replay and owner approvals |
+| 10 - CI | Verified | [Signed push gate](https://github.com/T-kesh/permit-lab/actions/runs/51758079626), raised and corrected caps and evidence upload. PR-only base selection has no live PR exercise. |
+| 11 · Studio | Verified locally | [Browser workflow](studio.md), 18 tests at seven widths, four genuine reports and a live read of rules 0 and 1 at ledger 6433012. |
+| 12 · Release | In progress | [Candidate report](release/report.md), [review](release/security-review.md), clean install, packaged CLI replay and [submission kit](release/submission.md). Owner eligibility, registration and release decisions pending. |
+| Public Studio | Blocked | Deployment requires owner authorization and a host supporting the security headers. No production URL tested. |
 | Hosted monitoring and billing | Deferred | Validate demand first |
 
 ## Critical path and risks
+
+25 December update. Freeze the tested application at `99450d6` for evaluation. Review the [owner checklist](release/submission.md#owner-checklist) and repeat the signed checks on any code change. At 09:00 UTC on 25 December, 107 hours remain until the published deadline. The original schedule follows.
 
 - 24–25 December. Prove real authorization and lock compatible versions. Testnet resets or archived code can invalidate deployment references. Preflight every run. A generic auth failure is insufficient.
 - 25–26 December. Establish schemas and both execution paths. Keep a narrow scope if local Soroban builds are costly. Windows had about 15 GB available at inspection. Monitor the backing disk when building under Ubuntu.

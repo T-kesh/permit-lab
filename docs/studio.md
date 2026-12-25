@@ -1,0 +1,30 @@
+# Studio operator guide
+
+After [installation](../README.md#how-to-run), run `pnpm studio` in the project root. Open [127.0.0.1:4173](http://127.0.0.1:4173/) in a current browser. Keep the terminal open. Ctrl+C stops the preview. On Windows, use `pnpm.cmd` if script execution is restricted. The server builds once at startup. Restart it after source changes.
+
+## From an expectation to a release decision
+
+1. **PermitSpec** opens the payment example. Edit a quoted amount, validate the draft and review the resulting local plan. The CLI executes a file saved with **Download spec**. See [supported fields](spec.md) and [execution limits](execution.md). The editor and loaded reports are independent. Editing a draft never reinterprets an earlier report.
+2. **Test run** lists four real captures. Select **Raised cap**, filter for FAIL and expand the payment. The signer spent one stroop more than intended. Switch to **Corrected cap** and compare the recorded changes in balance and policy usage. To use a fresh result, follow [signed local execution](../README.md#signed-local-execution) and import the output JSON. An imported report is historical even when just created.
+3. **Compare** starts with the correction as baseline and the higher cap as candidate. The new failure blocks release. Swap the two to see the correction. For custom reports, import each in **Test run**, select both by digest prefix, then compare. Seed, specifications, ordered scenarios, execution modes, identities and starting conditions determine compatibility. Read [comparison rules](ci.md) before acting.
+4. **Evidence** checks a report offline. A passing check means the format, hashes and recalculated verdicts agree. A valid report can still describe a failed test. Use the [reference checker](../README.md#testnet) for confirmed Testnet transactions. The simulation has no transaction link.
+5. **Inspector** begins with a dated snapshot. Inspecting sends the public contract ID to the Stellar Testnet RPC and reads the account implementation, two context rules and the spending data. Check the rolling window as well as the cap. Cached spending can include older entries. Treat the reads as separate observations.
+
+## Privacy and hosting
+
+Only use public addresses, nonsecret specifications and redacted evidence. Files stay in memory in the tab. A reload discards unsaved edits and imports. Up to 20 additional reports can be loaded per page session. The limits are 64 KiB per specification and 256 KiB per report. No wallet, signing service or server credentials are required. Explorer links disclose the transaction ID to the external site.
+
+Build with `pnpm build:studio` from a clean checkout. The output in `dist/studio/` is static and uses relative assets and hash navigation. Serve only that directory over HTTPS after owner approval. Include linked license notices. Avoid serving the repository, environment files, private reports, other build outputs or stale bundles. Match the [preview server's headers](../scripts/studio.mjs), including the restrictive content security policy, no-referrer policy and MIME sniffing protection. Allow only the fixed Testnet endpoint for external fetches. Do not add RPC proxies, analytics or signing endpoints. Check deployment headers, relative asset paths, inspector reads and imports on the actual public origin before sharing a URL.
+
+## Browser checks and recovery
+
+Run `pnpm test:browser` from the workspace. The suite uses installed Chrome or Edge on Windows, and Playwright Chromium otherwise. For a Linux runner with browser libraries, install the browser with `pnpm exec playwright install chromium --only-shell`. The tests open their own preview if needed. Stop stale previews before evaluating a changed build.
+
+| Symptom | What to check |
+| --- | --- |
+| Examples fail to load | Use loopback or HTTPS for Web Crypto. Check script MIME types and CSP. Rebuild all assets from the same revision. |
+| Preview refuses a request | Use the numeric loopback host and port above. The preview checks Host and rejects unlisted paths. |
+| Invalid report or failed checksum | Use a fresh CLI export. Keep the original file unchanged. Confirm the size and format. An experiment capture requires the CLI recording import first. |
+| RPC unavailable or protocol changed | Inspect a known compatible account or show the dated recording. A transport failure cannot establish denial. Use the CLI reference check while history remains available. |
+| Missing local runner | Build the [Rust fixture](../runners/soroban-local/README.md). An installed package requires an explicit trusted absolute runner path. Never select a binary from an untrusted report. |
+| A diff refuses comparison | Match inputs and execution mode first. Compare the two local cap examples, keeping the Testnet recording separate. |

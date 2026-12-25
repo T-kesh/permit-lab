@@ -1,6 +1,6 @@
 # PermitLab Studio design brief
 
-Proposed for Phase 11 on 24 December 2026. These are design decisions and acceptance checks. Browser testing is pending.
+Design proposal dated 24 December 2026. See [Studio](../studio.md) and the [validation log](../release/validation.md) for shipped behavior and completed checks. The implementation uses a visible two-row navigation on small screens and a larger responsive headline. Advanced editor highlighting and side-by-side scenario panes remain deferred.
 
 ## First visit
 

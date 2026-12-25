@@ -4,6 +4,8 @@ The [Quality workflow](../.github/workflows/quality.yml) runs on pull requests a
 
 ## What runs
 
+The browser job installs Playwright Chromium and runs the [Studio suite](../tests/e2e/studio.spec.ts) against a local preview. No real network transactions occur. Negative tests isolate RPC failures and protocol drift. The signed local job runs separately.
+
 1. Checkout retains the candidate and its immediate parents without persisting credentials. The baseline step records the source commit and file SHA-256 before running project code.
 2. A locked installation and `pnpm check` exercise TypeScript, command integration, evidence verification, build and proof tests.
 3. A read-only fixture fetch retrieves the three pinned contract binaries when missing. Cargo builds and tests the locked Rust runner. The [stateful sequence test](../tests/integration/sequence.ts) exercises the signed local host, including generated boundary cases.
@@ -39,6 +41,8 @@ node apps/cli/index.ts --json diff examples/regression-demo/raised.json examples
 ```
 
 ## Reviewing a run
+
+Compare only verified [reports](evidence.md). A changed specification, order, seed, environment, local identity, missing state, unsupported outcome or loss of equivalent evidence prevents a clean comparison. Fixture cap changes are visible. The comparator lists added and removed scenarios, reduced evidence and incomplete verdicts before interpreting compatible behavioral changes. A remaining failure still exits 2 even if it already failed in the baseline.
 
 Open the GitHub Actions job summary for the candidate and baseline revisions, baseline file digest, release status and control status. The workflow requests seven days of retention for the public evidence artifact. It includes the baseline, validation result, candidate, release diff, raised report and both control diffs when available. A failed or skipped check can leave files missing or incomplete. Verify report JSON before interpreting a diff.
 
