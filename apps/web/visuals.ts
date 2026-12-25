@@ -23,9 +23,22 @@ export const glyph = (name: keyof typeof glyphs, size = 17) =>
 
 // The viewBox matches the native artwork. The orbit disappears behind the sphere.
 export function threshold(allowed: boolean) {
-  const path = allowed
-    ? "M-120 -68 A325 73 0 1 0 120 -68"
-    : "M-120 -68 A325 73 0 0 0 -325 0 A325 73 0 0 0 0 73";
+  // In orbit coordinates (290,33) is where the track meets the stone ring.
+  const approach = "M-120 -68 A325 73 0 1 0 290 33";
+  const through = `${approach} A325 73 0 0 0 120 -68`;
+  const path = allowed ? through : approach;
+  const barrier = [-1, 1]
+    .map((side) => {
+      const closed = side * 20;
+      const open = side * 40;
+      return `<g transform="translate(0 ${closed})">
+      ${allowed ? `<animateTransform attributeName="transform" type="translate" values="0 ${closed};0 ${closed};0 ${open};0 ${open};0 ${closed};0 ${closed}" keyTimes="0;.53;.62;.78;.88;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>` : ""}
+      <path d="M0 -20V20" stroke="#372016" stroke-width="10"/>
+      <path d="M0 -20V20" stroke="#ff621c" stroke-width="7"/>
+      <path d="M0 -20V20" stroke="#ffeabe" stroke-width="3"/>
+    </g>`;
+    })
+    .join("");
   const embers = Array.from({ length: 54 }, (_, i) => {
     const x = 970 + ((i * 139) % 970);
     const y = 400 + ((i * 73) % 420);
@@ -41,12 +54,23 @@ export function threshold(allowed: boolean) {
    </defs>
    ${embers}
    <g transform="translate(1473 431) rotate(-20)">
-    <path d="M-120 -68 A325 73 0 1 0 120 -68" stroke="#ff5714" stroke-width="2" opacity=".72" fill="none"/>
-    <path d="M-120 -68 A325 73 0 1 0 120 -68" stroke="#fff1b3" stroke-width="1" fill="none"/>
+    <path d="${through}" stroke="#ff5714" stroke-width="2" opacity=".72" fill="none"/>
+    <path d="${through}" stroke="#fff1b3" stroke-width="1" fill="none"/>
+    <g class="gate" transform="translate(290 33) rotate(-24)">
+     ${barrier}
+     ${
+       allowed
+         ? ""
+         : `<circle stroke="#ffdeb1" stroke-width="3" opacity="0" fill="none">
+      <animate attributeName="r" values="0;0;60;60" keyTimes="0;.65;.82;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.65;.66;.82;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
+     </circle>`
+     }
+    </g>
     <g class="payment">
-     <circle r="26" fill="url(#particle)"/><circle r="5" fill="white"/>
-     <animateMotion dur="6s" path="${path}" repeatCount="indefinite" begin="-2.4s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;${allowed ? 0.96 : 0.55};1"/>
-     <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
+     <circle r="30" fill="url(#particle)"/><circle r="6" fill="white"/>
+     <animateMotion dur="6s" path="${path}" repeatCount="indefinite" begin="-2.4s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;${allowed ? 0.91 : 0.66};1"/>
+     <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.06;${allowed ? 0.86 : 0.72};${allowed ? 0.94 : 0.83};1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
     </g>
    </g>
   </svg>`;

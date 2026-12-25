@@ -100,37 +100,61 @@ function previewBody() {
  </section></div><div class="panel-foot"><span>${glyph("history", 16)}Recorded ${r.environment === "local" ? "locally" : "on Stellar Testnet"} · <time>${esc(r.capturedAt.slice(0, 10))}</time></span><a id="details" href="#run">Inspect this run</a></div>`;
 }
 let payment = 1;
-const isAllowed = () => get(0).run.steps[payment].observed === "allow";
-const decision = () =>
-  isAllowed() ? "Allowed · Confirmed on Testnet" : "Denied · Enforced simulation";
+
+// All three recordings use the same intended budget and ordered payments.
+// Read the account's actual limit and decision from the selected report.
+function replay() {
+  const r = get(previewIndex);
+  const step = r.run.steps[payment];
+  const allowed = step.observed === "allow";
+  const total = BigInt(step.before.spent) + BigInt(step.amount);
+  const excess = total - BigInt(r.spec.limit);
+  const spent = money(step.after.spent);
+  const unspent = BigInt(r.spec.limit) - BigInt(step.after.spent);
+  const remaining = money(String(unspent > 0n ? unspent : 0n));
+  const reason =
+    excess > 0n
+      ? allowed
+        ? `Test failed. The bot spent ${spent} XLM, one stroop over budget.`
+        : `Only ${remaining} XLM left after the first payment. One stroop too much.`
+      : `${spent} XLM spent. The bot has ${remaining} XLM left to spend.`;
+  return {
+    source: r.environment === "local" ? "Local replay" : "Testnet replay",
+    switchLabel: previewIndex === 2 ? "Restore 5 XLM limit" : "Try 6 XLM limit",
+    decision: `<strong>${allowed ? "Allowed" : "Denied"} · ${prettyMode(step.mode)}</strong><span>${reason}</span>`,
+    scene: `${threshold(allowed)}<span class="gate-limit">${money(r.fixtureLimit)} XLM limit</span>`,
+  };
+}
 
 function landing() {
-  const run = get(0);
+  const run = get(previewIndex);
+  const frame = replay();
   return `<div class="home"><header><div class="wrap">${brand}
  <nav><a href="#demo">Example</a><a href="#workflow">How it works</a><a href="#guide">Documentation</a><a href="${repo}">GitHub</a></nav>
  <a class="button ink" href="#run">Open Studio</a></div></header>
  <main>
  <section class="intro">
- <div class="landscape"><img width="1942" height="809" alt="" src="./threshold.webp" fetchpriority="high"><div id="sky">${threshold(isAllowed())}</div></div>
+ <div class="landscape"><img width="1942" height="809" alt="" src="./threshold.webp" fetchpriority="high"><div id="sky">${frame.scene}</div></div>
  <div class="wrap"><div class="pitch">
  <h1>Test the limits<br><em>of your wallet.</em></h1>
- <p>PermitLab helps Stellar wallet developers test spending limits. Run signed payments on a test account and catch approvals that go even one stroop over budget.</p>
+ <p>You give a payment bot 5 XLM to spend. Can it spend more? PermitLab helps Stellar wallet developers test spending limits with signed payments before they ship.</p>
  <div class="actions"><a id="recorded" class="button ink" href="#run">${glyph("play", 18)}Open recorded run</a><a class="button guide-link" href="#guide">${glyph("book")}Read quickstart</a></div>
  </div></div>
  <button id="motion" type="button" hidden></button>
  </section>
- <section class="playback" aria-label="Replay a Testnet recording"><div class="wrap">
- <div class="replay-label">${glyph("history", 19)}<span>Testnet replay</span></div>
+ <section class="playback" aria-label="Replay a recorded spending test"><div class="wrap">
+ <div class="replay-label">${glyph("history", 19)}<span id="replay-source">${frame.source}</span></div>
  <div class="amounts" role="group" aria-label="View a recorded payment">${run.run.steps.map((step, i) => `<button data-payment="${i}" aria-pressed="${payment === i}">${money(step.amount)} XLM</button>`).join("")}</div>
- <div id="decision" role="status">${decision()}</div>
+ <div id="decision" role="status">${frame.decision}</div>
+ <button id="switch-limit">${frame.switchLabel}</button>
  </div></section>
  <section id="demo" class="demo wrap" aria-label="Recorded payment example">
  <div class="demo-top"><div class="example-title"><h2>One stroop over<span>.</span></h2>
- <p class="scenario">A payment bot has a 5 XLM budget. It spends 2 XLM, then asks for 3.0000001 XLM. That last digit is one stroop, the smallest unit of XLM. Does the wallet catch it?</p></div>
+ <p class="scenario">After spending 2 XLM, the bot requests 3.0000001 XLM. That last digit is one stroop, the smallest unit of XLM. Compare the local runs to see how raising the limit to 6 XLM breaks the original 5 XLM rule.</p></div>
  <div class="choices" role="group" aria-label="Select a recorded run">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
  <div id="output" aria-live="polite">${previewBody()}</div></section>
  <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works<span>.</span></h2>
- <p>Both limits let the first payment through. A test that stops there misses the bug. PermitLab checks the payments a wallet should block, too.</p>
+ <p>A wallet update can quietly give a bot more spending power than its owner intended. A normal payment still works. Testing the first amount the wallet should refuse exposes the mistake.</p>
  <p>Explore the recordings without connecting a wallet, or run your own tests from the command line.</p>
  <a class="button ink" href="#guide">${glyph("book")}Read the setup guide</a></div>
  <ol class="next-steps">
@@ -149,7 +173,9 @@ function updateMotion() {
   button.hidden = reducedMotion.matches;
   if (paused || reducedMotion.matches) svg.pauseAnimations();
   else svg.unpauseAnimations();
-  if (reducedMotion.matches) svg.setCurrentTime(0);
+  // Freeze just after the gate admits or stops this recorded payment.
+  if (reducedMotion.matches)
+    svg.setCurrentTime(get(previewIndex).run.steps[payment].observed === "allow" ? 2.55 : 1.62);
   button.title = paused ? "Play animation" : "Pause animation";
   button.setAttribute("aria-label", button.title);
   button.innerHTML = glyph(paused ? "play" : "pause", 16);
@@ -162,23 +188,28 @@ function landingEvents() {
     updateMotion();
   });
   const payments = document.querySelectorAll<HTMLButtonElement>("[data-payment]");
-  for (const button of payments) {
-    button.onclick = () => {
-      payment = Number(button.dataset.payment);
-      for (const item of payments) item.setAttribute("aria-pressed", String(item === button));
-      q("decision").textContent = decision();
-      q("sky").innerHTML = threshold(isAllowed());
-      updateMotion();
-    };
+  const runs = document.querySelectorAll<HTMLButtonElement>("[data-run]");
+  function showPayment(index: number) {
+    payment = index;
+    const frame = replay();
+    for (const item of payments)
+      item.setAttribute("aria-pressed", String(Number(item.dataset.payment) === payment));
+    q("decision").innerHTML = frame.decision;
+    q("replay-source").textContent = frame.source;
+    q("switch-limit").textContent = frame.switchLabel;
+    q("sky").innerHTML = frame.scene;
+    updateMotion();
   }
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
-    button.onclick = () => {
-      previewIndex = Number(button.dataset.run);
-      for (const item of document.querySelectorAll("[data-run]"))
-        item.setAttribute("aria-pressed", String(item === button));
-      q("output").innerHTML = previewBody();
-    };
+  function showRun(index: number) {
+    previewIndex = index;
+    for (const item of runs)
+      item.setAttribute("aria-pressed", String(Number(item.dataset.run) === previewIndex));
+    q("output").innerHTML = previewBody();
+    showPayment(1);
   }
+  for (const button of payments) button.onclick = () => showPayment(Number(button.dataset.payment));
+  for (const button of runs) button.onclick = () => showRun(Number(button.dataset.run));
+  on("switch-limit", () => showRun(previewIndex === 2 ? 1 : 2));
   q("output").onclick = (e) => {
     if ((e.target as Element).closest("#details")) {
       selected = previewIndex;
@@ -497,7 +528,7 @@ function render() {
     root.innerHTML = landing();
     landingEvents();
     on("recorded", () => {
-      selected = 0;
+      selected = previewIndex;
       filter = "all";
     });
     document.title = "PermitLab · Stellar authorization tests";

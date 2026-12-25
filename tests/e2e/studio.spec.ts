@@ -53,6 +53,45 @@ test("the orbit replays only recorded choices and labels their evidence", async 
   await expect(action(page, "2 XLM")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("changing the recorded cap moves the payment through the ring and opens the matching report", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const ring = page.locator(".gate-limit");
+  const result = page.locator("#decision");
+  await expect(ring).toHaveText("5 XLM limit");
+  await expect(result).toContainText("Only 3 XLM left");
+  await action(page, "2 XLM").click();
+  await expect(result).toContainText("2 XLM spent");
+  await action(page, "3.0000001 XLM").click();
+  // Seek to the last frame with reduced motion enabled to verify the endpoint.
+  const endpoint = () =>
+    page.locator(".orbit").evaluate((node) => {
+      const svg = node as SVGSVGElement;
+      svg.setCurrentTime(2.9);
+      const center = (tag: string) => svg.querySelector<SVGGElement>(tag)?.getCTM();
+      const light = center(".payment");
+      const gate = center(".gate");
+      if (!light || !gate) throw Error("Missing gate or payment");
+      return Math.hypot(light.e - gate.e, light.f - gate.f);
+    });
+  expect(await endpoint()).toBeLessThan(1);
+  await action(page, "Try 6 XLM limit").click();
+  await expect(ring).toHaveText("6 XLM limit");
+  await expect(result).toContainText("Allowed · Local Soroban");
+  await expect(result).toContainText("Test failed");
+  await expect(result).toContainText("5.0000001 XLM");
+  await expect(page.locator(".count")).toHaveText("1 of 2 passed");
+  expect(await endpoint()).toBeGreaterThan(50);
+  await action(page, "Restore 5 XLM limit").click();
+  await expect(result).toContainText("Denied · Local Soroban");
+  await expect(page.locator(".count")).toHaveText("2 of 2 passed");
+  await page.getByRole("button", { name: /Raised/ }).click();
+  await expect(ring).toHaveText("6 XLM limit");
+  await link(page, "Open recorded run").click();
+  await expect(page.locator("#selected option:checked")).toHaveText("Raised cap");
+});
+
 test("orbit motion respects system changes and the visitor's pause choice", async ({ page }) => {
   await page.goto("/");
   const svg = page.locator(".orbit");
