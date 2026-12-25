@@ -41,26 +41,34 @@ test("the landing page explains the recorded example and links to the comparison
   await expect(page.locator("#comparison")).toContainText("Exit 2");
 });
 
-test("wave motion respects system changes and the visitor's pause choice", async ({ page }) => {
+test("the orbit replays only recorded choices and labels their evidence", async ({ page }) => {
   await page.goto("/");
-  const svg = page.locator(".waves");
+  const replay = page.locator(".playback");
+  await expect(replay).toContainText("Denied · Enforced simulation");
+  await action(page, "2 XLM").click();
+  await expect(replay).toContainText("Allowed · Confirmed on Testnet");
+  await expect(action(page, "2 XLM")).toHaveAttribute("aria-pressed", "true");
+  await action(page, "3.0000001 XLM").click();
+  await expect(replay).toContainText("Denied · Enforced simulation");
+  await expect(action(page, "2 XLM")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("orbit motion respects system changes and the visitor's pause choice", async ({ page }) => {
+  await page.goto("/");
+  const svg = page.locator(".orbit");
   const paused = () => svg.evaluate((el) => (el as SVGSVGElement).animationsPaused());
-  const position = () =>
-    svg
-      .locator("path")
-      .first()
-      .evaluate((el) => (el as SVGPathElement).getPointAtLength(0).y);
+  const position = () => svg.locator(".payment").evaluate((el) => el.getBoundingClientRect().left);
   await expect.poll(paused).toBe(true);
   await expect(page.locator("#motion")).toBeHidden();
   const start = await position();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(async () => Math.abs((await position()) - start)).toBeGreaterThan(2);
-  await action(page, "Pause wave animation").click();
+  await action(page, "Pause animation").click();
   expect(await paused()).toBe(true);
   await link(page, "Example").click();
   await expect(page).toHaveURL(/#demo$/);
   expect(await paused()).toBe(true);
-  await action(page, "Play wave animation").click();
+  await action(page, "Play animation").click();
   expect(await paused()).toBe(false);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(paused).toBe(true);

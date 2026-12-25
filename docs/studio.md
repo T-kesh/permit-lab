@@ -4,7 +4,7 @@ After [installation](../README.md#how-to-run), run `pnpm studio` in the project 
 
 ## From an expectation to a release decision
 
-The [landing page](https://permitlab.jovialbaton3.chatgpt.site/) uses a payment bot as an example of a restricted signer. The [walkthrough](https://permitlab.jovialbaton3.chatgpt.site/#workflow) connects a spending rule to the signed tests and release checks. The wave animation has a pause control and stays still when your device requests reduced motion.
+The [landing page](https://permitlab.jovialbaton3.chatgpt.site/) uses a payment bot as an example of a restricted signer. The [walkthrough](https://permitlab.jovialbaton3.chatgpt.site/#workflow) connects a spending rule to the signed tests and release checks. Choose a payment in **Testnet replay** to see its recorded outcome. The orbit illustrates the decision. The first payment was confirmed on Testnet and the second was denied in an enforced simulation. The animation has a pause control and stays still when your device requests reduced motion.
 
 In the [example](https://permitlab.jovialbaton3.chatgpt.site/#demo), switch between **Testnet**, **Raised · 6 XLM** and **Fixed · 5 XLM**. Each setting loads a recorded report. The example excerpt stays fixed while the observed payment decisions change. **Inspect this run** opens that exact report. **Open recorded run** always opens the Testnet recording. Selecting a different example never signs or broadcasts a payment. On phones the results appear above the YAML excerpt.
 

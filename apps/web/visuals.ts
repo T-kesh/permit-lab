@@ -21,24 +21,33 @@ const glyphs = {
 export const glyph = (name: keyof typeof glyphs, size = 17) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${glyphs[name]}"/></svg>`;
 
-// Two bundles of fine paths fan out from the same crossing on each side.
-export function waves() {
-  const strokes = Array.from({ length: 54 }, (_, i) => {
-    const t = i / 53;
-    // Keep the endpoints aligned as the crossing rolls along the curve.
-    const curve = (offset: number) =>
-      `M-25 ${92 + 322 * t + offset} C${187 + offset} ${34 + 498 * t - offset} ${206 + offset} ${598 - 415 * t + offset} 404 ${465 + 103 * t - offset * 0.55} S615 ${560 + offset} 772 670`;
-    const start = curve(0);
-    return `<path d="${start}" opacity="${0.18 + 0.65 * t}">
-      <animate attributeName="d" dur="12s" repeatCount="indefinite" calcMode="spline"
-        keyTimes="0;0.25;0.5;0.75;1"
-        keySplines=".33 .52 .66 1;.34 0 .67 .48;.33 .52 .66 1;.34 0 .67 .48"
-        values="${start};${curve(44)};${start};${curve(-44)};${start}"/>
-    </path>`;
+// The viewBox matches the native artwork. The orbit disappears behind the sphere.
+export function threshold(allowed: boolean) {
+  const path = allowed
+    ? "M-120 -68 A325 73 0 1 0 120 -68"
+    : "M-120 -68 A325 73 0 0 0 -325 0 A325 73 0 0 0 0 73";
+  const embers = Array.from({ length: 54 }, (_, i) => {
+    const x = 970 + ((i * 139) % 970);
+    const y = 400 + ((i * 73) % 420);
+    const duration = 6 + (i % 7);
+    return `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * 0.55}" fill="${i % 3 ? "#ffd9a0" : "#ff4d00"}">
+      <animateTransform attributeName="transform" type="translate" values="0 0; ${42 + i} -208" dur="${duration}s" begin="-${i}s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;.95;0" dur="${duration}s" begin="-${i}s" repeatCount="indefinite"/>
+    </circle>`;
   }).join("");
-  return `<svg class="waves" aria-hidden="true" viewBox="0 0 1600 610" preserveAspectRatio="none" fill="none" stroke="currentColor">
- <defs><linearGradient id="ink"><stop stop-color="#244dff"/><stop offset=".5" stop-color="#3459ff" stop-opacity=".76"/><stop offset=".9" stop-color="#658aff" stop-opacity="0"/></linearGradient>
- <g id="stream" stroke="url(#ink)" stroke-width="1.1">${strokes}</g></defs>
- <use href="#stream"/><use href="#stream" transform="translate(1600 -32) scale(-1 1.07)"/>
- </svg>`;
+  return `<svg class="orbit" viewBox="0 0 1942 809" aria-hidden="true">
+   <defs>
+    <radialGradient id="particle"><stop stop-color="white"/><stop offset=".18" stop-color="#fff3b6"/><stop offset=".35" stop-color="#ff711c"/><stop offset="1" stop-color="#ff5c05" stop-opacity="0"/></radialGradient>
+   </defs>
+   ${embers}
+   <g transform="translate(1473 431) rotate(-20)">
+    <path d="M-120 -68 A325 73 0 1 0 120 -68" stroke="#ff5714" stroke-width="2" opacity=".72" fill="none"/>
+    <path d="M-120 -68 A325 73 0 1 0 120 -68" stroke="#fff1b3" stroke-width="1" fill="none"/>
+    <g class="payment">
+     <circle r="26" fill="url(#particle)"/><circle r="5" fill="white"/>
+     <animateMotion dur="6s" path="${path}" repeatCount="indefinite" begin="-2.4s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;${allowed ? 0.96 : 0.55};1"/>
+     <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.06;.94;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
+    </g>
+   </g>
+  </svg>`;
 }

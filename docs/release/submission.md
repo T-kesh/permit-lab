@@ -24,7 +24,7 @@ The example gives an automated signer 5 XLM per spending window. After a 2 XLM p
 
 The project also includes a deployed OpenZeppelin 0.8.0 smart account on Stellar Testnet. The first payment confirmed on the ledger. A signed, enforced simulation rejected the second with spending-policy error 3221. Studio and the CLI let developers examine the evidence, compare runs and recheck the reported verdicts. Signing stays local. Results cover the tested fixture and scenarios only.
 
-**Development disclosure.** I am the solo entrant and directed the product scope, requirements and design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. The project uses the MIT license. The [security notes](../security/threat-model.md) explain the trust assumptions. No professional audit or customer adoption is claimed.
+**Development disclosure.** I am the solo entrant and directed the product scope, requirements and design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. I used OpenAI image generation for the portal artwork on the landing page. The project uses the MIT license. The [security notes](../security/threat-model.md) explain the trust assumptions. No professional audit or customer adoption is claimed.
 
 ## Links for judges
 

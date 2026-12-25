@@ -7,7 +7,7 @@ import { plan } from "../../packages/engine/index.ts";
 import { type Report, verifyReport } from "../../packages/evidence/index.ts";
 import { compare } from "../../packages/reporting/index.ts";
 import { digest, parseSpec } from "../../packages/spec/index.ts";
-import { glyph, waves } from "./visuals.ts";
+import { glyph, threshold } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
 const repo = "https://github.com/T-kesh/permit-lab";
@@ -99,43 +99,58 @@ function previewBody() {
  <div class="insight ${denied ? "" : "failure"}">${denied ? "The test passed. The account blocked the second payment, which would have put the bot 0.0000001 XLM over budget." : "The test failed. With a 6 XLM limit, the account allowed both payments. The bot spent 5.0000001 XLM."}</div>
  </section></div><div class="panel-foot"><span>${glyph("history", 16)}Recorded ${r.environment === "local" ? "locally" : "on Stellar Testnet"} · <time>${esc(r.capturedAt.slice(0, 10))}</time></span><a id="details" href="#run">Inspect this run</a></div>`;
 }
+let payment = 1;
+const isAllowed = () => get(0).run.steps[payment].observed === "allow";
+const decision = () =>
+  isAllowed() ? "Allowed · Confirmed on Testnet" : "Denied · Enforced simulation";
+
 function landing() {
+  const run = get(0);
   return `<div class="home"><header><div class="wrap">${brand}
  <nav><a href="#demo">Example</a><a href="#workflow">How it works</a><a href="#guide">Documentation</a><a href="${repo}">GitHub</a></nav>
  <a class="button ink" href="#run">Open Studio</a></div></header>
  <main>
- <section class="intro">${waves()}<div class="pitch">
- <h1>Test permissions<br>before trusting them<span>.</span></h1>
- <p>PermitLab helps Stellar wallet developers test spending limits. It runs signed payments on a test account and flags any payment the wallet approves or blocks by mistake.</p>
- <div class="actions"><a id="recorded" class="button primary" href="#run">Open recorded run</a><a class="button" href="#guide">${glyph("book")}Read quickstart</a></div>
- </div><button id="motion" type="button" hidden></button></section>
- <section id="demo" class="demo" aria-label="Recorded payment example">
- <div class="demo-top"><div class="example-title"><span class="square">${glyph("lab", 20)}</span><h2>Does the 5 XLM limit hold?</h2></div>
+ <section class="intro">
+ <div class="landscape"><img width="1942" height="809" alt="" src="./threshold.webp" fetchpriority="high"><div id="sky">${threshold(isAllowed())}</div></div>
+ <div class="wrap"><div class="pitch">
+ <h1>Test the limits<br><em>of your wallet.</em></h1>
+ <p>PermitLab helps Stellar wallet developers test spending limits. Run signed payments on a test account and catch approvals that go even one stroop over budget.</p>
+ <div class="actions"><a id="recorded" class="button ink" href="#run">${glyph("play", 18)}Open recorded run</a><a class="button guide-link" href="#guide">${glyph("book")}Read quickstart</a></div>
+ </div></div>
+ <button id="motion" type="button" hidden></button>
+ </section>
+ <section class="playback" aria-label="Replay a Testnet recording"><div class="wrap">
+ <div class="replay-label">${glyph("history", 19)}<span>Testnet replay</span></div>
+ <div class="amounts" role="group" aria-label="View a recorded payment">${run.run.steps.map((step, i) => `<button data-payment="${i}" aria-pressed="${payment === i}">${money(step.amount)} XLM</button>`).join("")}</div>
+ <div id="decision" role="status">${decision()}</div>
+ </div></section>
+ <section id="demo" class="demo wrap" aria-label="Recorded payment example">
+ <div class="demo-top"><div class="example-title"><h2>One stroop over<span>.</span></h2>
+ <p class="scenario">A payment bot has a 5 XLM budget. It spends 2 XLM, then asks for 3.0000001 XLM. That last digit is one stroop, the smallest unit of XLM. Does the wallet catch it?</p></div>
  <div class="choices" role="group" aria-label="Select a recorded run">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
- <p class="scenario">Imagine a payment bot with a 5 XLM budget. It spends 2 XLM, then tries to spend another 3.0000001 XLM. Switch runs to see what happens when the limit is set to 6 XLM by mistake.</p>
  <div id="output" aria-live="polite">${previewBody()}</div></section>
- <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works</h2>
- <p>A 2 XLM payment succeeds under both limits. Testing that payment alone would miss the mistake. PermitLab also tests payments the wallet should block and shows you when a signer can spend too much.</p>
- <p>Explore the recordings in Studio without connecting a wallet. To run your own tests, use the command line.</p>
- <a class="button" href="#guide">${glyph("book")}Read the setup guide</a></div>
+ <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works<span>.</span></h2>
+ <p>Both limits let the first payment through. A test that stops there misses the bug. PermitLab checks the payments a wallet should block, too.</p>
+ <p>Explore the recordings without connecting a wallet, or run your own tests from the command line.</p>
+ <a class="button ink" href="#guide">${glyph("book")}Read the setup guide</a></div>
  <ol class="next-steps">
- <li><h3><a href="#spec">Write the spending rule</a></h3><p>In a YAML or JSON file, set the limit and list the payments you expect the account to allow or deny.</p></li>
- <li><h3><a href="#run">Check the payment results</a></h3><p>The CLI runs signed payments on an isolated test account. It checks each decision and the changes to both balances.</p></li>
- <li><h3><a href="#compare">Compare two runs</a></h3><p>See exactly which payment changed after a wallet update. In CI, the CLI can stop a build when a payment breaks your rule.</p></li>
+ <li>${icon(1)}<div><h3><a href="#spec">Write the spending rule</a></h3><p>Set the limit in YAML or JSON and list the payments you expect the account to allow or deny.</p></div></li>
+ <li>${icon(0)}<div><h3><a href="#run">Check the payment results</a></h3><p>The CLI runs signed payments on an isolated test account. It checks each decision and the changes to both balances.</p></div></li>
+ <li>${icon(3)}<div><h3><a href="#compare">Compare two runs</a></h3><p>See which payment changed after a wallet update. The CLI can fail your CI build when a payment breaks your rule.</p></div></li>
  </ol></section>
- </main><footer class="wrap">${brand}<span>Open source under MIT</span><a href="${repo}">GitHub</a></footer></div>`;
+ </main><footer><div class="wrap">${brand}<span>Open source under MIT</span><a href="${repo}">GitHub</a></div></footer></div>`;
 }
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let paused = false;
 function updateMotion() {
-  const svg = document.querySelector<SVGSVGElement>(".waves");
+  const svg = document.querySelector<SVGSVGElement>(".orbit");
   if (!svg) return;
   const button = q("motion");
   button.hidden = reducedMotion.matches;
   if (paused || reducedMotion.matches) svg.pauseAnimations();
   else svg.unpauseAnimations();
   if (reducedMotion.matches) svg.setCurrentTime(0);
-  button.title = paused ? "Play wave animation" : "Pause wave animation";
+  button.title = paused ? "Play animation" : "Pause animation";
   button.setAttribute("aria-label", button.title);
   button.innerHTML = glyph(paused ? "play" : "pause", 16);
 }
@@ -146,6 +161,16 @@ function landingEvents() {
     paused = !paused;
     updateMotion();
   });
+  const payments = document.querySelectorAll<HTMLButtonElement>("[data-payment]");
+  for (const button of payments) {
+    button.onclick = () => {
+      payment = Number(button.dataset.payment);
+      for (const item of payments) item.setAttribute("aria-pressed", String(item === button));
+      q("decision").textContent = decision();
+      q("sky").innerHTML = threshold(isAllowed());
+      updateMotion();
+    };
+  }
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
     button.onclick = () => {
       previewIndex = Number(button.dataset.run);
@@ -214,8 +239,8 @@ function runPage() {
      .join("") ||
    '<div class="details"><p>No payments match your filter.</p><button id="clear">Clear filters</button></div>'
  }</div>
- <div class="panel-foot"><span>Expand a payment to check balances.</span><a href="#evidence">Review evidence ${glyph("arrow", 15)}</a></div></section>
- <div class="actions"><a class="button primary" href="#compare">Compare runs ${glyph("arrow")}</a><a href="#guide">Reproduce with the CLI</a></div>`;
+ <div class="panel-foot"><span>Expand a payment to check balances.</span><a href="#evidence">Review evidence</a></div></section>
+ <div class="actions"><a class="button primary" href="#compare">Compare runs</a><a href="#guide">Reproduce with the CLI</a></div>`;
 }
 function comparePage() {
   const diff = compare(get(base), get(candidate));

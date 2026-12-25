@@ -4,7 +4,7 @@
 
 The first screen presents an interactive example. Switch between a Testnet recording and two local cap settings while the same YAML excerpt stays visible. On narrow screens the changing results come first. Open the selected report to see the specification and observation in separate columns for every scenario. Compatible comparisons show both sets of decisions. Edited drafts have their own preview and cannot change the signed recordings.
 
-The revised wordmark uses a cutout P. The landing page pairs fine cobalt curves with a centered headline. The workspace uses Geist and Geist Mono with bundled licenses, visible navigation, keyboard controls and mobile payment rows. See [Studio](../studio.md) for shipped behavior. The initial brief below records the original targets.
+The cutout P, orbit and active navigation share a vermilion accent. The portal and sphere in `apps/web/threshold.webp` are original AI-generated artwork. The orbital trace is an SVG animation. Each path illustrates the recorded decision selected in the Testnet replay. The landing page pairs Geist with a system serif for the italic line. The workspace uses Geist and Geist Mono with bundled licenses, visible navigation, keyboard controls and mobile payment rows. See [Studio](../studio.md) for shipped behavior. The initial brief below records the original targets.
 
 ## Original proposal · 24 December
 
