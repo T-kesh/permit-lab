@@ -41,77 +41,88 @@ test("the landing page explains the recorded example and links to the comparison
   await expect(page.locator("#comparison")).toContainText("Exit 2");
 });
 
-test("the orbit replays only recorded choices and labels their evidence", async ({ page }) => {
+test("the receipt shows the test outcome for each recorded payment", async ({ page }) => {
   await page.goto("/");
-  const replay = page.locator(".playback");
-  await expect(replay).toContainText("Denied · Enforced simulation");
+  const slip = page.locator("#receipt");
+  const report = JSON.parse(await readFile(fixture("testnet.json"), "utf8"));
+  await expect(slip.locator(".report-id")).toContainText(report.hash.slice(0, 8));
+  await expect(slip.locator(".slip-meta")).toContainText("Stellar Testnet");
+  await expect(slip.locator("dd")).toHaveText([
+    "5 XLM",
+    "5 XLM",
+    "2 XLM",
+    "3.0000001 XLM",
+    "deny",
+    "deny",
+  ]);
+  await expect(slip.locator(".stamp")).toHaveText("PASS");
+  await expect(slip).toContainText("Enforced simulation");
   await action(page, "2 XLM").click();
-  await expect(replay).toContainText("Allowed · Confirmed on Testnet");
+  await expect(slip.locator("dd")).toHaveText([
+    "5 XLM",
+    "5 XLM",
+    "0 XLM",
+    "2 XLM",
+    "allow",
+    "allow",
+  ]);
+  await expect(slip).toContainText("Confirmed on Testnet");
   await expect(action(page, "2 XLM")).toHaveAttribute("aria-pressed", "true");
   await action(page, "3.0000001 XLM").click();
-  await expect(replay).toContainText("Denied · Enforced simulation");
+  await expect(page.locator("#decision")).toContainText("Denied · Enforced simulation");
   await expect(action(page, "2 XLM")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("changing the recorded cap moves the payment through the ring and opens the matching report", async ({
-  page,
-}) => {
+test("an unexpected approval fails the receipt and opens the matching report", async ({ page }) => {
   await page.goto("/");
-  const ring = page.locator(".gate-limit");
+  const slip = page.locator("#receipt");
   const result = page.locator("#decision");
-  await expect(ring).toHaveText("5 XLM limit");
   await expect(result).toContainText("Only 3 XLM left");
-  await action(page, "2 XLM").click();
-  await expect(result).toContainText("2 XLM spent");
-  await action(page, "3.0000001 XLM").click();
-  // Seek to the last frame with reduced motion enabled to verify the endpoint.
-  const endpoint = () =>
-    page.locator(".orbit").evaluate((node) => {
-      const svg = node as SVGSVGElement;
-      svg.setCurrentTime(2.9);
-      const center = (tag: string) => svg.querySelector<SVGGElement>(tag)?.getCTM();
-      const light = center(".payment");
-      const gate = center(".gate");
-      if (!light || !gate) throw Error("Missing gate or payment");
-      return Math.hypot(light.e - gate.e, light.f - gate.f);
-    });
-  expect(await endpoint()).toBeLessThan(1);
   await action(page, "Try 6 XLM limit").click();
-  await expect(ring).toHaveText("6 XLM limit");
+  await expect(slip.locator("dd")).toHaveText([
+    "5 XLM",
+    "6 XLM",
+    "2 XLM",
+    "3.0000001 XLM",
+    "deny",
+    "allow",
+  ]);
+  await expect(slip.locator(".stamp")).toHaveText("FAIL");
+  await expect(slip.locator(".slip-mode")).toContainText("5.0000001 XLM");
   await expect(result).toContainText("Allowed · Local Soroban");
   await expect(result).toContainText("Test failed");
   await expect(result).toContainText("5.0000001 XLM");
   await expect(page.locator(".count")).toHaveText("1 of 2 passed");
-  expect(await endpoint()).toBeGreaterThan(50);
   await action(page, "Restore 5 XLM limit").click();
   await expect(result).toContainText("Denied · Local Soroban");
+  await expect(slip.locator(".stamp")).toHaveText("PASS");
   await expect(page.locator(".count")).toHaveText("2 of 2 passed");
   await page.getByRole("button", { name: /Raised/ }).click();
-  await expect(ring).toHaveText("6 XLM limit");
+  await expect(slip.locator(".stamp")).toHaveText("FAIL");
   await link(page, "Open recorded run").click();
   await expect(page.locator("#selected option:checked")).toHaveText("Raised cap");
 });
 
-test("orbit motion respects system changes and the visitor's pause choice", async ({ page }) => {
+test("the test receipt prints once per change and honors reduced motion", async ({ page }) => {
   await page.goto("/");
-  const svg = page.locator(".orbit");
-  const paused = () => svg.evaluate((el) => (el as SVGSVGElement).animationsPaused());
-  const position = () => svg.locator(".payment").evaluate((el) => el.getBoundingClientRect().left);
-  await expect.poll(paused).toBe(true);
-  await expect(page.locator("#motion")).toBeHidden();
-  const start = await position();
+  const slip = page.locator("#receipt");
+  const active = () =>
+    slip.evaluate(
+      (el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length,
+    );
+  expect(await active()).toBe(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect.poll(async () => Math.abs((await position()) - start)).toBeGreaterThan(2);
-  await action(page, "Pause animation").click();
-  expect(await paused()).toBe(true);
-  await link(page, "Example").click();
-  await expect(page).toHaveURL(/#demo$/);
-  expect(await paused()).toBe(true);
-  await action(page, "Play animation").click();
-  expect(await paused()).toBe(false);
+  await slip.evaluate((el) =>
+    el.addEventListener("animationstart", (e) =>
+      el.setAttribute("data-printed", (e as AnimationEvent).animationName),
+    ),
+  );
+  await action(page, "Try 6 XLM limit").click();
+  await expect(slip).toHaveAttribute("data-printed", "stamp");
+  await expect.poll(active).toBe(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(paused).toBe(true);
-  await expect.poll(position).toBeCloseTo(start);
+  await action(page, "Restore 5 XLM limit").click();
+  expect(await active()).toBe(0);
 });
 
 test("quickstart is reachable by keyboard with a visible focus indicator", async ({ page }) => {
@@ -339,6 +350,22 @@ for (const width of [320, 375, 390, 428, 768, 1024, 1440]) {
     }
     await page.goto("/");
     await checkView("home");
+    await action(page, "Try 6 XLM limit").click();
+    const fits = await page.locator("#receipt").evaluate((el) => {
+      const bounds = el.getBoundingClientRect();
+      return [...el.querySelectorAll("dd, dt, .stamp, .slip-heading, .report-id")].every(
+        (field) => {
+          const box = field.getBoundingClientRect();
+          return (
+            box.left >= bounds.left - 2 &&
+            box.right <= bounds.right + 2 &&
+            box.bottom <= bounds.bottom + 5
+          );
+        },
+      );
+    });
+    expect(fits).toBe(true);
+    await page.getByRole("button", { name: "Testnet", exact: true }).click();
     await link(page, "Open recorded run").click();
     await expect(page.locator("#filter")).toBeVisible();
     for (const [name, route] of views) {

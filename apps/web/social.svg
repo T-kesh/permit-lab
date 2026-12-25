@@ -7,10 +7,23 @@
   <text x="70" y="388" font-size="98" font-family="Georgia,serif" font-style="italic" letter-spacing="-4">of your wallet.</text>
   <text x="76" y="526" font-size="27">Spending limit tests for Stellar wallets</text>
  </g>
- <g transform="translate(908 315) rotate(-20)">
-  <circle r="205" fill="none" stroke="#1c1916" stroke-width="58" stroke-dasharray="1150 140"/>
-  <circle r="99" fill="#e4400a"/>
-  <path d="M-90 -47 A277 50 0 1 0 90 -47" fill="none" stroke="#ff9059" stroke-width="3"/>
-  <circle cx="-135" cy="44" r="11" fill="#e4400a"/>
+ <g transform="translate(720 54) rotate(2 202 255)">
+  <rect width="405" height="155" rx="23" fill="#eb470b"/>
+  <path d="M35 105h335" stroke="#301d16" stroke-width="22"/>
+  <path d="M65 36h275" stroke="#852608" stroke-dasharray="3 5" stroke-width="20"/>
+  <path fill="#fffcf6" d="M48 104h309v422l-13-8-12 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-13-8-13 8-12-8-12 8Z"/>
+  <g fill="#211e1b" font-family="monospace" font-size="18">
+   <text x="76" y="153" font-weight="bold" font-size="22">TEST RECEIPT</text>
+   <path stroke="#211e1b" stroke-dasharray="6 4" d="M76 175h254M76 319h254"/>
+   <text x="76" y="210">Limit</text><text text-anchor="end" x="330" y="210">5 XLM</text>
+   <text x="76" y="250">Spent</text><text text-anchor="end" x="330" y="250">2 XLM</text>
+   <text x="76" y="290">Request</text><text text-anchor="end" x="330" y="290">3.0000001 XLM</text>
+   <text x="76" y="352">Expected</text><text text-anchor="end" x="330" y="352">DENY</text>
+   <text x="76" y="392">Observed</text><text text-anchor="end" x="330" y="392">DENY</text>
+   <g transform="translate(197 431) rotate(-7)">
+    <rect width="130" height="54" fill="none" stroke="#06734b" stroke-width="4"/>
+    <text x="65" y="40" text-anchor="middle" font-weight="bold" fill="#06734b" font-size="38">PASS</text>
+   </g>
+  </g>
  </g>
 </svg>

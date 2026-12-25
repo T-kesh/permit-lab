@@ -7,7 +7,7 @@ import { plan } from "../../packages/engine/index.ts";
 import { type Report, verifyReport } from "../../packages/evidence/index.ts";
 import { compare } from "../../packages/reporting/index.ts";
 import { digest, parseSpec } from "../../packages/spec/index.ts";
-import { glyph, threshold } from "./visuals.ts";
+import { glyph, reportBarcode } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
 const repo = "https://github.com/T-kesh/permit-lab";
@@ -101,6 +101,34 @@ function previewBody() {
 }
 let payment = 1;
 
+function receipt(r: Report) {
+  const step = r.run.steps[payment];
+  const result = r.results[payment];
+  const prefix = r.hash.slice(0, 8);
+  const row = (label: string, value: string) =>
+    `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
+  const xlm = (value: string) => `${money(value)} XLM`;
+  return `<div class="printout">
+    <div class="slip-heading"><b>PermitLab</b>Test receipt</div>
+    <div class="slip-meta"><time>${esc(r.capturedAt.slice(0, 10))}</time><span>${r.environment === "local" ? "Local Soroban" : "Stellar Testnet"}</span></div>
+    <dl class="slip-amounts">
+      ${row("Bot budget", xlm(r.spec.limit))}
+      ${row("Wallet limit", xlm(r.fixtureLimit))}
+      ${row("Already spent", xlm(step.before.spent))}
+      ${row("Request", xlm(step.amount))}
+    </dl>
+    <dl class="slip-checks">
+      ${row("Expected", result.expected)}
+      ${row("Wallet decision", step.observed)}
+    </dl>
+    <div class="slip-mode">${step.mode === "local" ? `Total spent · ${xlm(step.after.spent)}` : prettyMode(step.mode)}</div>
+    <div class="slip-foot">
+      <div class="report-id">${reportBarcode(prefix)}<span>Report ${esc(prefix)}</span></div>
+      <strong class="stamp ${result.verdict === "PASS" ? "success" : "failure"}">${esc(result.verdict)}</strong>
+    </div>
+  </div>`;
+}
+
 // All three recordings use the same intended budget and ordered payments.
 // Read the account's actual limit and decision from the selected report.
 function replay() {
@@ -116,13 +144,12 @@ function replay() {
     excess > 0n
       ? allowed
         ? `Test failed. The bot spent ${spent} XLM, one stroop over budget.`
-        : `Only ${remaining} XLM left after the first payment. One stroop too much.`
+        : `Only ${remaining} XLM left. The wallet correctly blocked the extra stroop.`
       : `${spent} XLM spent. The bot has ${remaining} XLM left to spend.`;
   return {
     source: r.environment === "local" ? "Local replay" : "Testnet replay",
     switchLabel: previewIndex === 2 ? "Restore 5 XLM limit" : "Try 6 XLM limit",
     decision: `<strong>${allowed ? "Allowed" : "Denied"} · ${prettyMode(step.mode)}</strong><span>${reason}</span>`,
-    scene: `${threshold(allowed)}<span class="gate-limit">${money(r.fixtureLimit)} XLM limit</span>`,
   };
 }
 
@@ -134,23 +161,26 @@ function landing() {
  <a class="button ink" href="#run">Open Studio</a></div></header>
  <main>
  <section class="intro">
- <div class="landscape"><img width="1942" height="809" alt="" src="./threshold.webp" fetchpriority="high"><div id="sky">${frame.scene}</div></div>
  <div class="wrap"><div class="pitch">
  <h1>Test the limits<br><em>of your wallet.</em></h1>
- <p>You give a payment bot 5 XLM to spend. Can it spend more? PermitLab helps Stellar wallet developers test spending limits with signed payments before they ship.</p>
- <div class="actions"><a id="recorded" class="button ink" href="#run">${glyph("play", 18)}Open recorded run</a><a class="button guide-link" href="#guide">${glyph("book")}Read quickstart</a></div>
+ <p>A payment can succeed and still break your rules. PermitLab helps Stellar wallet developers test spending limits with signed payments and spot unexpected approvals.</p>
+ <div class="actions"><a id="recorded" class="button ink" href="#run">${glyph("play", 18)}Open recorded run</a><button class="button guide-link" id="switch-limit" aria-controls="receipt decision">${frame.switchLabel}</button></div>
  </div></div>
- <button id="motion" type="button" hidden></button>
+ <div class="printer">
+   <img width="1254" height="1254" alt="" fetchpriority="high" src="./printer.webp">
+   <div class="imprint" aria-hidden="true">PermitLab</div>
+   <section id="receipt" aria-label="Recorded payment test receipt">${receipt(run)}</section>
+ </div>
  </section>
  <section class="playback" aria-label="Replay a recorded spending test"><div class="wrap">
  <div class="replay-label">${glyph("history", 19)}<span id="replay-source">${frame.source}</span></div>
  <div class="amounts" role="group" aria-label="View a recorded payment">${run.run.steps.map((step, i) => `<button data-payment="${i}" aria-pressed="${payment === i}">${money(step.amount)} XLM</button>`).join("")}</div>
  <div id="decision" role="status">${frame.decision}</div>
- <button id="switch-limit">${frame.switchLabel}</button>
+ <a id="quickstart" class="button" href="#guide">${glyph("book")}Read quickstart</a>
  </div></section>
  <section id="demo" class="demo wrap" aria-label="Recorded payment example">
  <div class="demo-top"><div class="example-title"><h2>One stroop over<span>.</span></h2>
- <p class="scenario">After spending 2 XLM, the bot requests 3.0000001 XLM. That last digit is one stroop, the smallest unit of XLM. Compare the local runs to see how raising the limit to 6 XLM breaks the original 5 XLM rule.</p></div>
+ <p class="scenario">A bot has a 5 XLM budget. It spends 2 XLM and asks for 3.0000001 more. That last digit is one stroop, the smallest unit of XLM. The wallet should deny the request. Try the 6 XLM limit to see why an approval fails the test.</p></div>
  <div class="choices" role="group" aria-label="Select a recorded run">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
  <div id="output" aria-live="polite">${previewBody()}</div></section>
  <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works<span>.</span></h2>
@@ -164,29 +194,7 @@ function landing() {
  </ol></section>
  </main><footer><div class="wrap">${brand}<span>Open source under MIT</span><a href="${repo}">GitHub</a></div></footer></div>`;
 }
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let paused = false;
-function updateMotion() {
-  const svg = document.querySelector<SVGSVGElement>(".orbit");
-  if (!svg) return;
-  const button = q("motion");
-  button.hidden = reducedMotion.matches;
-  if (paused || reducedMotion.matches) svg.pauseAnimations();
-  else svg.unpauseAnimations();
-  // Freeze just after the gate admits or stops this recorded payment.
-  if (reducedMotion.matches)
-    svg.setCurrentTime(get(previewIndex).run.steps[payment].observed === "allow" ? 2.55 : 1.62);
-  button.title = paused ? "Play animation" : "Pause animation";
-  button.setAttribute("aria-label", button.title);
-  button.innerHTML = glyph(paused ? "play" : "pause", 16);
-}
-reducedMotion.addEventListener("change", updateMotion);
 function landingEvents() {
-  updateMotion();
-  on("motion", () => {
-    paused = !paused;
-    updateMotion();
-  });
   const payments = document.querySelectorAll<HTMLButtonElement>("[data-payment]");
   const runs = document.querySelectorAll<HTMLButtonElement>("[data-run]");
   function showPayment(index: number) {
@@ -197,8 +205,7 @@ function landingEvents() {
     q("decision").innerHTML = frame.decision;
     q("replay-source").textContent = frame.source;
     q("switch-limit").textContent = frame.switchLabel;
-    q("sky").innerHTML = frame.scene;
-    updateMotion();
+    q("receipt").innerHTML = receipt(get(previewIndex));
   }
   function showRun(index: number) {
     previewIndex = index;

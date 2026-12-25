@@ -1,6 +1,5 @@
 // Icons and decorative line work are self contained so reports work offline.
 const glyphs = {
-  pause: "M8 5v14M16 5v14",
   play: "M6 4v16l13-8Z",
   arrow: "M4 12h16m-7-7 7 7-7 7",
   upRight: "M5 19 19 5M5 5h14v14",
@@ -21,57 +20,24 @@ const glyphs = {
 export const glyph = (name: keyof typeof glyphs, size = 17) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${glyphs[name]}"/></svg>`;
 
-// The viewBox matches the native artwork. The orbit disappears behind the sphere.
-export function threshold(allowed: boolean) {
-  // In orbit coordinates (290,33) is where the track meets the stone ring.
-  const approach = "M-120 -68 A325 73 0 1 0 290 33";
-  const through = `${approach} A325 73 0 0 0 120 -68`;
-  const path = allowed ? through : approach;
-  const barrier = [-1, 1]
-    .map((side) => {
-      const closed = side * 20;
-      const open = side * 40;
-      return `<g transform="translate(0 ${closed})">
-      ${allowed ? `<animateTransform attributeName="transform" type="translate" values="0 ${closed};0 ${closed};0 ${open};0 ${open};0 ${closed};0 ${closed}" keyTimes="0;.53;.62;.78;.88;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>` : ""}
-      <path d="M0 -20V20" stroke="#372016" stroke-width="10"/>
-      <path d="M0 -20V20" stroke="#ff621c" stroke-width="7"/>
-      <path d="M0 -20V20" stroke="#ffeabe" stroke-width="3"/>
-    </g>`;
-    })
-    .join("");
-  const embers = Array.from({ length: 54 }, (_, i) => {
-    const x = 970 + ((i * 139) % 970);
-    const y = 400 + ((i * 73) % 420);
-    const duration = 6 + (i % 7);
-    return `<circle cx="${x}" cy="${y}" r="${1 + (i % 3) * 0.55}" fill="${i % 3 ? "#ffd9a0" : "#ff4d00"}">
-      <animateTransform attributeName="transform" type="translate" values="0 0; ${42 + i} -208" dur="${duration}s" begin="-${i}s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0;.95;0" dur="${duration}s" begin="-${i}s" repeatCount="indefinite"/>
-    </circle>`;
-  }).join("");
-  return `<svg class="orbit" viewBox="0 0 1942 809" aria-hidden="true">
-   <defs>
-    <radialGradient id="particle"><stop stop-color="white"/><stop offset=".18" stop-color="#fff3b6"/><stop offset=".35" stop-color="#ff711c"/><stop offset="1" stop-color="#ff5c05" stop-opacity="0"/></radialGradient>
-   </defs>
-   ${embers}
-   <g transform="translate(1473 431) rotate(-20)">
-    <path d="${through}" stroke="#ff5714" stroke-width="2" opacity=".72" fill="none"/>
-    <path d="${through}" stroke="#fff1b3" stroke-width="1" fill="none"/>
-    <g class="gate" transform="translate(290 33) rotate(-24)">
-     ${barrier}
-     ${
-       allowed
-         ? ""
-         : `<circle stroke="#ffdeb1" stroke-width="3" opacity="0" fill="none">
-      <animate attributeName="r" values="0;0;60;60" keyTimes="0;.65;.82;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
-      <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.65;.66;.82;1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
-     </circle>`
-     }
-    </g>
-    <g class="payment">
-     <circle r="30" fill="url(#particle)"/><circle r="6" fill="white"/>
-     <animateMotion dur="6s" path="${path}" repeatCount="indefinite" begin="-2.4s" calcMode="linear" keyPoints="0;1;1" keyTimes="0;${allowed ? 0.91 : 0.66};1"/>
-     <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.06;${allowed ? 0.86 : 0.72};${allowed ? 0.94 : 0.83};1" dur="6s" begin="-2.4s" repeatCount="indefinite"/>
-    </g>
-   </g>
-  </svg>`;
+// Code 39, limited to the hexadecimal prefix printed below the bars.
+// Each 9-bit pattern alternates bars and spaces, with set bits twice as wide.
+export function reportBarcode(prefix: string) {
+  const hex = [
+    0x034, 0x121, 0x061, 0x160, 0x031, 0x130, 0x070, 0x025, 0x124, 0x064, 0x109, 0x049, 0x148,
+    0x019, 0x118, 0x058,
+  ];
+  const star = 0x094;
+  const symbols = [star, ...Array.from(prefix, (digit) => hex[Number.parseInt(digit, 16)]), star];
+  let x = 0;
+  let bars = "";
+  for (const pattern of symbols) {
+    for (let bit = 8; bit >= 0; bit--) {
+      const width = pattern & (1 << bit) ? 2 : 1;
+      if (bit % 2 === 0) bars += `M${x} 0h${width}v24h-${width}Z`;
+      x += width;
+    }
+    x++;
+  }
+  return `<svg class="barcode" aria-hidden="true" viewBox="0 0 ${x - 1} 24"><path d="${bars}" fill="currentColor"/></svg>`;
 }

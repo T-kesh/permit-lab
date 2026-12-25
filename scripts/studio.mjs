@@ -40,7 +40,7 @@ export async function buildStudio() {
     const name = relative(output, file.path).split(sep).join("/");
     files.set(name, file.contents);
   }
-  for (const name of ["index.html", "site.css", "mark.svg", "social.svg", "threshold.webp"]) {
+  for (const name of ["index.html", "site.css", "mark.svg", "social.svg", "printer.webp"]) {
     files.set(name, await readFile(join(root, "apps/web", name)));
   }
   for (const font of ["geist", "geist-mono"]) {
