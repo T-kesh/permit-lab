@@ -27,6 +27,46 @@ test("the landing page opens the recorded Testnet payment and its simulated deni
   await expect(main).toContainText("3.0000001");
 });
 
+test("the landing page explains the recorded example and links to the comparison", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator(".pitch")).toContainText("Stellar wallet developers");
+  await expect(page.locator(".pitch")).toContainText("spending limits");
+  await expect(page.getByText("Stellar smart accounts", { exact: true })).toHaveCount(0);
+  await link(page, "How it works").click();
+  await expect(page.locator("#how")).toBeFocused();
+  await expect(page.locator("#workflow")).toContainText("without connecting a wallet");
+  await link(page, "Compare two runs").click();
+  await expect(page.locator("#comparison")).toContainText("Exit 2");
+});
+
+test("wave motion respects system changes and the visitor's pause choice", async ({ page }) => {
+  await page.goto("/");
+  const svg = page.locator(".waves");
+  const paused = () => svg.evaluate((el) => (el as SVGSVGElement).animationsPaused());
+  const position = () =>
+    svg
+      .locator("path")
+      .first()
+      .evaluate((el) => (el as SVGPathElement).getPointAtLength(0).y);
+  await expect.poll(paused).toBe(true);
+  await expect(page.locator("#motion")).toBeHidden();
+  const start = await position();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(async () => Math.abs((await position()) - start)).toBeGreaterThan(2);
+  await action(page, "Pause wave animation").click();
+  expect(await paused()).toBe(true);
+  await link(page, "Example").click();
+  await expect(page).toHaveURL(/#demo$/);
+  expect(await paused()).toBe(true);
+  await action(page, "Play wave animation").click();
+  expect(await paused()).toBe(false);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(paused).toBe(true);
+  await expect.poll(position).toBeCloseTo(start);
+});
+
 test("quickstart is reachable by keyboard with a visible focus indicator", async ({ page }) => {
   await page.goto("/");
   const guide = link(page, "Read quickstart");

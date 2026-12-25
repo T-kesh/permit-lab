@@ -4,7 +4,9 @@ After [installation](../README.md#how-to-run), run `pnpm studio` in the project 
 
 ## From an expectation to a release decision
 
-On the home page, switch between **Testnet**, **Raised · 6 XLM** and **Fixed · 5 XLM**. Each setting loads a recorded report. The example excerpt stays fixed while the observed payment decisions change. **Inspect this run** opens that exact report. **Open recorded run** always opens the Testnet recording. Selecting a different example never signs or broadcasts a payment. On phones the results appear above the YAML excerpt.
+The [landing page](https://permitlab.jovialbaton3.chatgpt.site/) uses a payment bot as an example of a restricted signer. The [walkthrough](https://permitlab.jovialbaton3.chatgpt.site/#workflow) connects a spending rule to the signed tests and release checks. The wave animation has a pause control and stays still when your device requests reduced motion.
+
+In the [example](https://permitlab.jovialbaton3.chatgpt.site/#demo), switch between **Testnet**, **Raised · 6 XLM** and **Fixed · 5 XLM**. Each setting loads a recorded report. The example excerpt stays fixed while the observed payment decisions change. **Inspect this run** opens that exact report. **Open recorded run** always opens the Testnet recording. Selecting a different example never signs or broadcasts a payment. On phones the results appear above the YAML excerpt.
 
 1. **PermitSpec** opens the payment example. Edit a quoted amount, validate the draft and review the resulting local plan. The CLI executes a file saved with **Download spec**. See [supported fields](spec.md) and [execution limits](execution.md). The editor and loaded reports are independent. Editing a draft never reinterprets an earlier report.
 2. **Test run** lists four real captures. Select **Raised cap**, filter for FAIL and expand the payment. The signer spent one stroop more than intended. Switch to **Corrected cap** and compare the recorded changes in balance and policy usage. To use a fresh result, follow [signed local execution](../README.md#signed-local-execution) and import the output JSON. An imported report is historical even when just created.

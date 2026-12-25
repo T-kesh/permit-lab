@@ -1,5 +1,7 @@
 // Icons and decorative line work are self contained so reports work offline.
 const glyphs = {
+  pause: "M8 5v14M16 5v14",
+  play: "M6 4v16l13-8Z",
   arrow: "M4 12h16m-7-7 7 7-7 7",
   upRight: "M5 19 19 5M5 5h14v14",
   file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8M8 16h6",
@@ -19,13 +21,20 @@ const glyphs = {
 export const glyph = (name: keyof typeof glyphs, size = 17) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${glyphs[name]}"/></svg>`;
 
-export const stellar = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13A9 9 0 0 1 18.2 5.5M21 11A9 9 0 0 1 5.8 18.5M.6 14.5 23.4 3.1M.6 20.9 23.4 9.5"/></svg>`;
-
 // Two bundles of fine paths fan out from the same crossing on each side.
 export function waves() {
   const strokes = Array.from({ length: 54 }, (_, i) => {
     const t = i / 53;
-    return `<path d="M-25 ${92 + 322 * t} C187 ${34 + 498 * t} 206 ${598 - 415 * t} 404 ${465 + 103 * t} S615 560 772 670" opacity="${0.18 + 0.65 * t}"/>`;
+    // Keep the endpoints aligned as the crossing rolls along the curve.
+    const curve = (offset: number) =>
+      `M-25 ${92 + 322 * t + offset} C${187 + offset} ${34 + 498 * t - offset} ${206 + offset} ${598 - 415 * t + offset} 404 ${465 + 103 * t - offset * 0.55} S615 ${560 + offset} 772 670`;
+    const start = curve(0);
+    return `<path d="${start}" opacity="${0.18 + 0.65 * t}">
+      <animate attributeName="d" dur="12s" repeatCount="indefinite" calcMode="spline"
+        keyTimes="0;0.25;0.5;0.75;1"
+        keySplines=".33 .52 .66 1;.34 0 .67 .48;.33 .52 .66 1;.34 0 .67 .48"
+        values="${start};${curve(44)};${start};${curve(-44)};${start}"/>
+    </path>`;
   }).join("");
   return `<svg class="waves" aria-hidden="true" viewBox="0 0 1600 610" preserveAspectRatio="none" fill="none" stroke="currentColor">
  <defs><linearGradient id="ink"><stop stop-color="#244dff"/><stop offset=".5" stop-color="#3459ff" stop-opacity=".76"/><stop offset=".9" stop-color="#658aff" stop-opacity="0"/></linearGradient>

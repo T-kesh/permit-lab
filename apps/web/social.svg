@@ -43,7 +43,7 @@
    <g text-anchor="middle">
     <text x="600" y="288" font-size="84" letter-spacing="-5">Test permissions</text>
     <text x="600" y="380" font-size="84" letter-spacing="-5">before trusting them<tspan fill="#304ffe">.</tspan></text>
-    <text x="600" y="458" font-weight="normal" fill="#495573" font-size="25">Authorization tests for Stellar smart accounts</text>
+    <text x="600" y="458" font-weight="normal" fill="#495573" font-size="25">Spending limit tests for Stellar wallets</text>
    </g>
   </g>
 </svg>

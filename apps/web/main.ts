@@ -7,7 +7,7 @@ import { plan } from "../../packages/engine/index.ts";
 import { type Report, verifyReport } from "../../packages/evidence/index.ts";
 import { compare } from "../../packages/reporting/index.ts";
 import { digest, parseSpec } from "../../packages/spec/index.ts";
-import { glyph, stellar, waves } from "./visuals.ts";
+import { glyph, waves } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
 const repo = "https://github.com/T-kesh/permit-lab";
@@ -93,32 +93,59 @@ function previewBody() {
   const r = get(previewIndex);
   const denied = r.run.steps[1].observed === "deny";
   return `<div class="example-grid">
- <section class="codebox"><div class="pane-heading">${glyph("file")}permit.yaml <a href="#spec">Edit spec ${glyph("arrow", 15)}</a></div><div class="excerpt" aria-label="Excerpt of payment specification">${codeExcerpt()}</div></section>
+ <section class="codebox"><div class="pane-heading">${glyph("file")}permit.yaml <a href="#spec">Edit spec</a></div><div class="excerpt" aria-label="Excerpt of payment specification">${codeExcerpt()}</div></section>
  <section class="output"><div class="pane-heading">${glyph("run")}Test results <span class="count">${r.results.filter((s) => s.verdict === "PASS").length} of ${r.results.length} passed</span></div>
  ${r.results.map((s, i) => `<div class="event"><span class="symbol ${s.verdict === "PASS" ? "success" : "failure"}">${glyph(s.verdict === "PASS" ? "check" : "cross", 15)}</span><div><strong>${money(r.run.steps[i].amount)} XLM</strong> <small>${prettyMode(s.observation?.mode)}</small></div><span class="decision">${s.observation?.observed === "allow" ? "Allowed" : "Denied"}</span></div>`).join("")}
- <div class="insight ${denied ? "" : "failure"}">${denied ? "The account denied the second payment. It was one stroop over the limit." : "The 6 XLM cap let the signer exceed the intended limit by one stroop."}</div>
- </section></div><div class="panel-foot"><span>${glyph("history", 16)}Recorded ${r.environment === "local" ? "locally" : "on Stellar Testnet"} · ${esc(r.capturedAt.slice(0, 10))}</span><a id="details" href="#run">Inspect this run ${glyph("arrow", 15)}</a></div>`;
+ <div class="insight ${denied ? "" : "failure"}">${denied ? "The test passed. The account blocked the second payment, which would have put the bot 0.0000001 XLM over budget." : "The test failed. With a 6 XLM limit, the account allowed both payments. The bot spent 5.0000001 XLM."}</div>
+ </section></div><div class="panel-foot"><span>${glyph("history", 16)}Recorded ${r.environment === "local" ? "locally" : "on Stellar Testnet"} · <time>${esc(r.capturedAt.slice(0, 10))}</time></span><a id="details" href="#run">Inspect this run</a></div>`;
 }
 function landing() {
   return `<div class="home"><header><div class="wrap">${brand}
- <nav><a href="#demo">Example</a><a href="#guide">Documentation</a><a href="${repo}">GitHub ${glyph("upRight", 14)}</a></nav>
- <a class="button ink" href="#run">Open Studio ${glyph("upRight", 15)}</a></div></header>
+ <nav><a href="#demo">Example</a><a href="#workflow">How it works</a><a href="#guide">Documentation</a><a href="${repo}">GitHub</a></nav>
+ <a class="button ink" href="#run">Open Studio</a></div></header>
  <main>
  <section class="intro">${waves()}<div class="pitch">
- <div class="kicker">${stellar} Stellar smart accounts</div>
  <h1>Test permissions<br>before trusting them<span>.</span></h1>
- <p>Set a spending limit, run signed payments and catch changes in what your Stellar smart account allows.</p>
- <div class="actions"><a id="recorded" class="button primary" href="#run">Open recorded run ${glyph("arrow")}</a><a class="button" href="#guide">${glyph("book")}Read quickstart</a></div>
- </div></section>
+ <p>PermitLab helps Stellar wallet developers test spending limits. It runs signed payments on a test account and flags any payment the wallet approves or blocks by mistake.</p>
+ <div class="actions"><a id="recorded" class="button primary" href="#run">Open recorded run</a><a class="button" href="#guide">${glyph("book")}Read quickstart</a></div>
+ </div><button id="motion" type="button" hidden></button></section>
  <section id="demo" class="demo" aria-label="Recorded payment example">
- <div class="demo-top"><div class="example-title"><span class="square">${glyph("lab", 20)}</span><h2>Spending limit</h2></div>
- <div class="choices" role="group" aria-label="Select a recorded fixture">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
+ <div class="demo-top"><div class="example-title"><span class="square">${glyph("lab", 20)}</span><h2>Does the 5 XLM limit hold?</h2></div>
+ <div class="choices" role="group" aria-label="Select a recorded run">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
+ <p class="scenario">Imagine a payment bot with a 5 XLM budget. It spends 2 XLM, then tries to spend another 3.0000001 XLM. Switch runs to see what happens when the limit is set to 6 XLM by mistake.</p>
  <div id="output" aria-live="polite">${previewBody()}</div></section>
- <section class="workflow wrap"><div><h2>What changes when the limit goes up?</h2><p>The same signer tries to spend 3.0000001 XLM after spending 2. Compare the two local runs to see why one passes and the other fails.</p><a href="#compare">Compare runs ${glyph("arrow")}</a></div>
- <div class="next-steps"><a href="#spec">${icon(1)} Write a payment rule ${glyph("arrow")}</a><a href="#inspect">${icon(2)} Inspect a Testnet account ${glyph("arrow")}</a><a href="#evidence">${icon(4)} Check a report ${glyph("arrow")}</a></div></section>
- </main><footer class="wrap">${brand}<span>Open source under MIT</span><a href="${repo}">GitHub ${glyph("upRight", 14)}</a></footer></div>`;
+ <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works</h2>
+ <p>A 2 XLM payment succeeds under both limits. Testing that payment alone would miss the mistake. PermitLab also tests payments the wallet should block and shows you when a signer can spend too much.</p>
+ <p>Explore the recordings in Studio without connecting a wallet. To run your own tests, use the command line.</p>
+ <a class="button" href="#guide">${glyph("book")}Read the setup guide</a></div>
+ <ol class="next-steps">
+ <li><h3><a href="#spec">Write the spending rule</a></h3><p>In a YAML or JSON file, set the limit and list the payments you expect the account to allow or deny.</p></li>
+ <li><h3><a href="#run">Check the payment results</a></h3><p>The CLI runs signed payments on an isolated test account. It checks each decision and the changes to both balances.</p></li>
+ <li><h3><a href="#compare">Compare two runs</a></h3><p>See exactly which payment changed after a wallet update. In CI, the CLI can stop a build when a payment breaks your rule.</p></li>
+ </ol></section>
+ </main><footer class="wrap">${brand}<span>Open source under MIT</span><a href="${repo}">GitHub</a></footer></div>`;
 }
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let paused = false;
+function updateMotion() {
+  const svg = document.querySelector<SVGSVGElement>(".waves");
+  if (!svg) return;
+  const button = q("motion");
+  button.hidden = reducedMotion.matches;
+  if (paused || reducedMotion.matches) svg.pauseAnimations();
+  else svg.unpauseAnimations();
+  if (reducedMotion.matches) svg.setCurrentTime(0);
+  button.title = paused ? "Play wave animation" : "Pause wave animation";
+  button.setAttribute("aria-label", button.title);
+  button.innerHTML = glyph(paused ? "play" : "pause", 16);
+}
+reducedMotion.addEventListener("change", updateMotion);
 function landingEvents() {
+  updateMotion();
+  on("motion", () => {
+    paused = !paused;
+    updateMotion();
+  });
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
     button.onclick = () => {
       previewIndex = Number(button.dataset.run);
@@ -133,7 +160,10 @@ function landingEvents() {
       filter = "all";
     }
   };
-  if (location.hash === "#demo") {
+  if (location.hash === "#workflow") {
+    q("workflow").scrollIntoView();
+    q("how").focus({ preventScroll: true });
+  } else if (location.hash === "#demo") {
     q("demo").scrollIntoView();
     q("demo").querySelector("button")?.focus({ preventScroll: true });
   }
@@ -477,7 +507,7 @@ try {
   render();
   addEventListener("hashchange", () => {
     render();
-    if (location.hash === "#demo") return;
+    if (location.hash === "#demo" || location.hash === "#workflow") return;
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   });
