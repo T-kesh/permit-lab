@@ -1,7 +1,31 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import type { Request } from "../shared/index.ts";
-import { experiment, localAdapter, testnetAdapter } from "./index.ts";
+import { experiment, localAdapter, repositoryRunner, testnetAdapter } from "./index.ts";
+
+test("source and tsc builds resolve the runner relative to the trusted module", () => {
+  const checkout = new URL("./fixture%20checkout/", import.meta.url);
+  const expected = join(
+    fileURLToPath(checkout),
+    "runners/soroban-local/target/debug",
+    process.platform === "win32" ? "permitlab-local.exe" : "permitlab-local",
+  );
+  for (const module of [
+    "packages/stellar-adapter/index.ts",
+    "dist/packages/stellar-adapter/index.js",
+  ]) {
+    assert.equal(repositoryRunner(new URL(module, checkout).href), expected);
+  }
+});
+
+test("installed CLI, SDK and unknown layouts require an explicit trusted runner", () => {
+  for (const module of ["apps/cli/index.mjs", "packages/sdk/index.mjs", "bundle.js"]) {
+    const url = new URL(`./node_modules/@permitlab/cli/${module}`, import.meta.url);
+    assert.throws(() => repositoryRunner(url.href), /--runner/);
+  }
+});
 
 const transfer: Request = { id: "one", actor: "spender", action: "transfer", amount: "20000000" };
 test("recorded run preserves individual execution methods", async () => {

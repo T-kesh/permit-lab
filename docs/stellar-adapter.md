@@ -10,7 +10,7 @@ The inspector reports INVALID for malformed input, UNSUPPORTED for a different e
 
 ## Isolated local sequence
 
-The local adapter accepts a positive fixture cap in stroops and the absolute path to a trusted PermitLab binary. The default location is runners/soroban-local/target/debug/permitlab-local under the working directory. On Windows a path beginning with `wsl:/` runs the Linux executable in Ubuntu-24.04 with WSL. This is an optional development bridge. The binary and fixture are described in the [runner guide](../runners/soroban-local/README.md).
+The local adapter accepts a positive fixture cap in stroops and the absolute path to a trusted PermitLab binary. The source and TypeScript build resolve runners/soroban-local/target/debug/permitlab-local relative to this checkout, with an .exe suffix on Windows. Installed bundles require an explicit trusted absolute --runner path. On Windows a path beginning with `wsl:/` runs the Linux executable in Ubuntu-24.04 with WSL. This is an optional development bridge. The binary and fixture are described in the [runner guide](../runners/soroban-local/README.md).
 
 A sequence consists of one to 64 direct transfers by the restricted signer. The subprocess receives only the cap and ordered amount strings on standard input. The parent bounds runtime and output size. It validates the identity, artifact pins, protocol, length and amount order of the response before exposing it. The host has its own ledger and asset. Its observations are local even when its executable bytes came from Testnet.
 

@@ -87,9 +87,33 @@ function checkSequence(requests: readonly Request[]) {
   }
 }
 
+// Only the repository source and its tsc build have a sibling Rust project.
+// Never discover an executable under the caller's working directory.
+export function repositoryRunner(moduleUrl: string): string {
+  const url = new URL(moduleUrl);
+  const root = url.pathname.endsWith("/packages/stellar-adapter/index.ts")
+    ? "../../"
+    : url.pathname.endsWith("/dist/packages/stellar-adapter/index.js")
+      ? "../../../"
+      : null;
+  if (!root || url.protocol !== "file:") {
+    throw new Error("Supply a trusted absolute --runner path for local execution.");
+  }
+  const binary = process.platform === "win32" ? "permitlab-local.exe" : "permitlab-local";
+  return fileURLToPath(new URL(`${root}runners/soroban-local/target/debug/${binary}`, url));
+}
+
+function wslLauncher(): string {
+  const system = process.env.SystemRoot;
+  if (process.platform !== "win32" || !system || !isAbsolute(system)) {
+    throw new Error("WSL execution requires Windows and an absolute system root.");
+  }
+  return join(system, "System32", "wsl.exe");
+}
+
 export function localAdapter(
   limit: string,
-  runner = resolve("runners/soroban-local/target/debug/permitlab-local"),
+  runner = repositoryRunner(import.meta.url),
 ): ExecutionAdapter {
   if (!integer.safeParse(limit).success || limit === "0")
     throw new Error("Invalid local fixture cap");
@@ -103,7 +127,7 @@ export function localAdapter(
       checkSequence(requests);
       const input = JSON.stringify({ limit, amounts: requests.map((r) => r.amount) });
       const raw = await invoke(
-        wsl ? "wsl.exe" : path,
+        wsl ? wslLauncher() : path,
         wsl ? ["-d", "Ubuntu-24.04", "--exec", path] : [],
         input,
         process.cwd(),
