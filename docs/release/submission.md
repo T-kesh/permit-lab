@@ -1,6 +1,18 @@
 # PermitLab · Full Orbit submission kit
 
-Owner review draft, 25 December 2026. Target submission on 28 December. The [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) controls. Rechecked the 9 December rules revision and **29 December 2026, 20:00 UTC (21:00 WAT)** deadline on 25 December. No entry or public Studio deployment is claimed here.
+Owner review draft, 25 December 2026. Target submission on 28 December. The [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) controls. The last successful rules check showed the 9 December revision and a **29 December 2026, 20:00 UTC (21:00 WAT)** deadline. Recheck on the event page before entering. The owner submits the entry.
+
+## Suggested form fields
+
+| Field | Suggested entry |
+| --- | --- |
+| Name | PermitLab |
+| One-line description | Test what a Stellar smart account signer can spend and catch permission changes before release. |
+| Demo | [Open Studio](https://permitlab.jovialbaton3.chatgpt.site/) |
+| Source | [T-kesh/permit-lab](https://github.com/T-kesh/permit-lab) |
+| Network | Stellar Testnet |
+| Contract | `CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65` |
+| License | MIT |
 
 ## Project description
 
@@ -8,13 +20,15 @@ Owner review draft, 25 December 2026. Target submission on 28 December. The [off
 
 PermitLab helps Stellar wallet developers catch changes in what a delegated signer can spend. Write the intended policy in YAML or JSON, run signed payments on an isolated Soroban fixture and compare the observed decisions with your expectations. A required mismatch can stop a release in GitHub Actions.
 
-Our example gives an automated signer 5 XLM per spending window. After a 2 XLM payment, the signer tries to spend 3.0000001 XLM. A deliberately misconfigured local account allows it. With the cap corrected from 6 to 5 XLM, the same test catches the one-stroop excess and the account denies the payment. The developer keeps the same specification throughout.
+The example gives an automated signer 5 XLM per spending window. After a 2 XLM payment, the signer tries to spend 3.0000001 XLM. A deliberately misconfigured local account allows it. With the cap corrected from 6 to 5 XLM, the same test catches the one-stroop excess and the account denies the payment. The developer keeps the same specification throughout.
 
-We also deployed an OpenZeppelin 0.8.0 smart account on Stellar Testnet. The first payment confirmed on the ledger. A signed, enforced simulation rejected the second with spending-policy error 3221. Studio and the CLI let developers examine the evidence, compare runs and recheck the reported verdicts. Signing stays local. Results cover the tested fixture and scenarios only.
+The project also includes a deployed OpenZeppelin 0.8.0 smart account on Stellar Testnet. The first payment confirmed on the ledger. A signed, enforced simulation rejected the second with spending-policy error 3221. Studio and the CLI let developers examine the evidence, compare runs and recheck the reported verdicts. Signing stays local. Results cover the tested fixture and scenarios only.
 
-**Development disclosure.** I entered as a solo participant and directed the product scope, requirements and design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. The project uses the MIT license. The [security notes](../security/threat-model.md) explain the trust assumptions. No professional audit or customer adoption is claimed.
+**Development disclosure.** I am the solo entrant and directed the product scope, requirements and design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. The project uses the MIT license. The [security notes](../security/threat-model.md) explain the trust assumptions. No professional audit or customer adoption is claimed.
 
 ## Links for judges
+
+- [Start with the recorded example](https://permitlab.jovialbaton3.chatgpt.site/#demo). Pick **Raised · 6 XLM**, then **Fixed · 5 XLM**. The same expectation fails under the raised cap and passes after correction. Open [Compare](https://permitlab.jovialbaton3.chatgpt.site/#compare) for both decisions side by side.
 
 - [Repository](https://github.com/T-kesh/permit-lab) · [Setup and architecture diagram](../../README.md) · [Example PermitSpec](../../examples/payment-account/permit.yaml) · [Build and install the CLI](../cli-packaging.md)
 - [Testnet fixture and reproduction](../architecture/authorization-proof.md). Account `CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65` uses the [pinned spending policy and verifier](../research/stellar-capabilities.md).
@@ -66,4 +80,5 @@ For fresh local execution, build the [signed Soroban runner](../../runners/sorob
 
 - [ ] Check the signed-in form for team size, AI assistance, attribution and any additional fields. The public event rules state no numerical team limit or specific AI disclosure rule. Resolve uncertainties directly with the organizers before entry.
 - [ ] Review [validation](validation.md), [judging evidence](judging.md), [commercial roadmap](../research/market-validation.md) and [development status](../status.md). Repeat release checks on the submitted revision, including the browser walkthrough, accessibility, mobile screenshots, CLI packaging, security and CI artifacts.
-- [ ] If hosting is authorized, deploy the reviewed Studio build over HTTPS, test the public URL without credentials and add it to the entry. A localhost URL is for reproduction only. Review any screenshots and video before publishing.
+- [x] Deploy the read-only Studio over HTTPS and verify signed-out access. Include the public link above in the form.
+- [ ] Review screenshots and any optional video before submitting. Confirm the preview contains the disclosure, public repository and accurate network labels.

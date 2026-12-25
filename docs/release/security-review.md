@@ -4,7 +4,7 @@
 
 ## Findings and disposition
 
-Integrator follow-up on 25 December. Revision `db64443` fixed the lookup. The rebuilt package at `99450d6` rejected local execution without a runner and passed the signed sequence with an explicit trusted path. Studio now discloses the RPC read and explorer link, differentiates the local asset and displays the policy period. A Chrome read from the Testnet fixture at ledger 6433012 showed 17280 ledgers. Public hosting checks remain open.
+Integrator follow-up on 25 December. Revision `db64443` fixed the lookup. The rebuilt package at `99450d6` rejected local execution without a runner and passed the signed sequence with an explicit trusted path. Studio now discloses the RPC read and explorer link, differentiates the local asset and displays the policy period. A Chrome read from the Testnet fixture at ledger 6433012 showed 17280 ledgers. On the published version, anonymous Chrome access returned HTTP 200 with the restrictive content security policy and no-referrer header. The public Inspector completed read-only inspection at ledger 6436084.
 
 | Priority | Finding | Action and verification |
 | --- | --- | --- |

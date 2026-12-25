@@ -4,7 +4,7 @@
 
 25 December 2026 · [Tested application revision 99450d6](https://github.com/T-kesh/permit-lab/tree/99450d61d18c5e52fa2c0c8b6d025dce10eae857) · [GitHub Actions](https://github.com/T-kesh/permit-lab/actions/runs/51758443455)
 
-**Decision.** Ready for owner evaluation from source or the local distribution. The browser and signed local jobs passed on the application revision above. This report and the submission draft follow as documentation. No application was submitted, public Studio URL deployed or registry package published.
+**Decision.** The updated [Studio](https://permitlab.jovialbaton3.chatgpt.site/) serves the read-only build of [49a55d2](https://github.com/T-kesh/permit-lab/actions/runs/51789061903). The browser and signed local CI jobs passed. CLI distribution remains through source and the local package. No entry was submitted or registry package published.
 
 ## What the experiment established
 
@@ -37,5 +37,5 @@ The installed CLI created three fresh local reports and re-imported the original
 
 - Execution covers one pinned OpenZeppelin 0.8.0 payment fixture, one spending signer and a single 17280-ledger period. Direct local transfers support customizable sequences. Testnet writes accept only the reviewed two-payment sequence on a fresh fixture. Named accounts are read-only. The broader proposed scenario catalog, including expiry, replay and signer rotation, remains outside this release.
 - Imported reports cannot authenticate their producer. RPC history can expire. Separate ledger reads are not atomic. The review does not replace an independent professional audit. Hosted checks ran on pushes. The pull-request-specific path has not been exercised with a live PR.
-- Studio has been checked on loopback. A public host, equivalent response headers and a signed-out deployment check require authorization. The package uses a working name and MIT license. Check [name and scope ownership](../research/market-sources.md) and third-party terms before public distribution.
+- The demo serves only the Studio build. The package uses a working name and MIT license. Check [name and scope ownership](../research/market-sources.md) and third-party terms before registry publication.
 - Complete the [entry checklist](submission.md#owner-checklist), including eligibility, registration, signed-in form requirements and AI disclosure. Target 28 December for submission ahead of the published 29 December deadline. [Market validation](../research/market-validation.md) and [funding research](../research/community-fund.md) describe future work. No customers, awards or grants are claimed.

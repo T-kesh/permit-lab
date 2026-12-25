@@ -29,6 +29,12 @@
 
 The redesigned example keeps the specification fixed and switches between three real recordings. The workspace and proof suites passed again with 165 and 25 tests. The browser suite grew to 20 passing tests. The two additions follow the selected recording to its report and verify that editing a draft cannot change the fixed example. The seven viewport widths passed reflow and navigation checks. In Chrome the updated Inspector read the Testnet policy at ledger 6435990, including the 5 XLM limit and 17280-ledger period. The Studio build includes two local font files and license notices.
 
+## Public Studio on 25 December
+
+The [signed CI and browser jobs](https://github.com/T-kesh/permit-lab/actions/runs/51789061903) passed for the deployed UI revision `49a55d2`. [PermitLab Studio](https://permitlab.jovialbaton3.chatgpt.site/) serves a fixed set of 17 files. Staging checks compared every file byte for byte and rejected writes and unlisted paths. Packaging initially rejected the archive location and Git detected a different owner of the staging folder. The corrected workflow stored its archive outside that checkout and scoped Git's trust to that verified staging directory for one process.
+
+An anonymous browser received HTTP 200 over HTTPS with the restrictive content security policy and no-referrer header. Its script, stylesheet, primary font and mark matched the reviewed local files. The initial smoke check selected both payment balances. Scoping it to the expanded second payment fixed the assertion. The full repeat verified the raised cap, comparison exits 2 and 0, mobile import, report verification, and live Testnet policy read at ledger 6436084. No new transactions were submitted.
+
 ## Reproduction scope
 
 The [status table](../status.md) tracks later integration and release gates. Hosted CI records apply only to the specific revisions shown. Personal eligibility, registration and any additional submission-form guidance remain with the owner. No customer validation, sponsorship, prizes or organizer endorsements have been established.

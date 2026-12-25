@@ -2,6 +2,8 @@
 
 **Test permissions before trusting them.**
 
+[Open PermitLab Studio](https://permitlab.jovialbaton3.chatgpt.site/) · [Compare the spending limits](https://permitlab.jovialbaton3.chatgpt.site/#compare) · [View the recorded Testnet run](https://permitlab.jovialbaton3.chatgpt.site/#run)
+
 PermitLab helps Stellar wallet developers test what a restricted signer can do. Declare the intended behavior, inspect a compatible account, run signed payments on an isolated fixture and check the results before releasing a change.
 
 A 5 XLM spending limit leaves 3 XLM after a payment of 2. What happens if the next payment is **3.0000001 XLM**? The included regression demonstrates a controlled misconfiguration. A fixture with a 6 XLM limit allowed the second payment. The corrected 5 XLM fixture rejected it with spending-policy error 3221. The same [PermitSpec](examples/payment-account/permit.yaml) drives both runs.
@@ -97,4 +99,4 @@ Run `pnpm test:browser` for the Playwright suite. [GitHub Actions](docs/ci.md) r
 
 [Release report](docs/release/report.md) · [Security review](docs/release/security-review.md) · [Full Orbit demo and checklist](docs/release/submission.md)
 
-Studio is available as a local preview and static build. There is no public Studio deployment or npm release.
+The [public demo](https://permitlab.jovialbaton3.chatgpt.site/) is read-only. Signing stays on the developer's machine. Use the repository or the local tarball for the CLI. There is no npm release.
