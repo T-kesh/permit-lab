@@ -3,6 +3,8 @@ import type { Run } from "../shared/index.ts";
 import { canonical, type Spec } from "../spec/index.ts";
 
 export type Comparable = {
+  // Verified files have a report digest. Fresh in-memory runs may not.
+  hash?: string;
   spec: Spec;
   specHash: string;
   seed: number | null;
@@ -57,6 +59,10 @@ export function compare(baseline: Comparable, candidate: Comparable): Comparison
   const changes: Comparison["changes"] = [];
   const warn = (message: string) => warnings.add(message);
   const change = (id: string, kind: string, detail: string) => changes.push({ id, kind, detail });
+
+  if (baseline.hash && baseline.hash === candidate.hash) {
+    warn("Both selections are the same report. Choose two different runs.");
+  }
 
   if (
     baseline.specHash !== candidate.specHash ||

@@ -16,6 +16,8 @@ Only the deliberate control handles exit 2 as expected. The normal release step 
 
 ## Baseline provenance
 
+Compare two distinct reports. Studio flags identical report digests and the CLI returns exit code 3 for a repeated report, even if the filename or JSON formatting changed. Two runs can have identical outcomes and still be valid comparison inputs. Different digests alone cannot establish independent execution or authorship.
+
 | Trigger | Candidate | Source of `examples/regression-demo/corrected.json` |
 | --- | --- | --- |
 | Pull request | GitHub's merge commit | Exact `pull_request.base.sha`, checked against the merge commit's first parent |

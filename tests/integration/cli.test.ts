@@ -168,6 +168,16 @@ test("a regression and its correction have distinct exit statuses and matching s
   assert.ok(correction.changes.some((c) => c.id === "over-by-one" && c.kind === "resolved"));
 });
 
+test("a renamed copy of a verified report cannot pass a release comparison", async () => {
+  const copy = join(temp.path, "renamed.json");
+  writeFileSync(copy, JSON.stringify(trusted));
+  for (const candidate of [corrected, copy]) {
+    const result = await json<Comparison>(3, "diff", corrected, candidate);
+    assert.equal(result.compatible, false);
+    assert.match(result.warnings.join(" "), /same report/);
+  }
+});
+
 test("incompatible coverage cannot produce a successful diff", async () => {
   const result = await json<Comparison>(3, "diff", corrected, seed42);
   assert.equal(result.compatible, false);

@@ -22,7 +22,7 @@ npm exec --offline -- permitlab verify report.json --json
 npm exec --offline -- permitlab diff node_modules/@permitlab/cli/examples/regression-demo/raised.json node_modules/@permitlab/cli/examples/regression-demo/corrected.json --json
 ```
 
-Offline verification checks internal consistency and the report digest. It cannot authenticate the producer or independently establish a simulated result. The included local comparison uses recorded runs with different fixture caps.
+Offline verification checks internal consistency and the report digest. It cannot authenticate the producer or independently establish a simulated result. The included local comparison uses recorded runs with different fixture caps. Comparing a report with itself or a copy returns exit code 3. Supply two distinct runs with the same specification and execution environment.
 
 ## TypeScript SDK
 

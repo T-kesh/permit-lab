@@ -63,7 +63,11 @@ function feedback(message: string, error = false) {
 const pill = (result: string) =>
   `<span class="verdict ${result === "PASS" ? "ok" : result === "FAIL" ? "problem" : "wait"}">${result === "PASS" ? "✓ " : result === "FAIL" ? "× " : ""}${esc(result)}</span>`;
 function field(id: string, label: string, value: number) {
-  return `<label>${label}<select id="${id}">${reports.map((_, i) => `<option ${value === i ? "selected" : ""} value="${i}">${esc(names[i])}</option>`).join("")}</select></label>`;
+  const prompt =
+    value < 0
+      ? `<option value="-1" selected disabled>Choose a ${label.toLowerCase()}</option>`
+      : "";
+  return `<label>${label}<select id="${id}">${prompt}${reports.map((_, i) => `<option ${value === i ? "selected" : ""} value="${i}">${esc(names[i])}</option>`).join("")}</select></label>`;
 }
 const file = (id: string, label: string, accept = ".json") =>
   `<label class="file">${glyph("upload")}${label}<input type="file" id="${id}" accept="${accept}"></label>`;
@@ -108,7 +112,8 @@ function receipt(r: Report) {
   const row = (label: string, value: string) =>
     `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`;
   const xlm = (value: string) => `${money(value)} XLM`;
-  return `<div class="printout">
+  const failed = result.verdict === "FAIL";
+  return `<div class="printout${failed ? " over-budget" : ""}">
     <div class="slip-heading"><b>PermitLab</b>Test receipt</div>
     <div class="slip-meta"><time>${esc(r.capturedAt.slice(0, 10))}</time><span>${r.environment === "local" ? "Local Soroban" : "Stellar Testnet"}</span></div>
     <dl class="slip-amounts">
@@ -121,7 +126,7 @@ function receipt(r: Report) {
       ${row("Expected", result.expected)}
       ${row("Wallet decision", step.observed)}
     </dl>
-    <div class="slip-mode">${step.mode === "local" ? `Total spent · ${xlm(step.after.spent)}` : prettyMode(step.mode)}</div>
+    <div class="slip-mode">${step.mode === "local" ? `Total spent · <span${failed ? ' class="excess-value"' : ""}>${xlm(step.after.spent)}</span>` : prettyMode(step.mode)}</div>
     <div class="slip-foot">
       <div class="report-id">${reportBarcode(prefix)}<span>Report ${esc(prefix)}</span></div>
       <strong class="stamp ${result.verdict === "PASS" ? "success" : "failure"}">${esc(result.verdict)}</strong>
@@ -182,6 +187,10 @@ function landing() {
  <div class="demo-top"><div class="example-title"><h2>One stroop over<span>.</span></h2>
  <p class="scenario">A bot has a 5 XLM budget. It spends 2 XLM and asks for 3.0000001 more. That last digit is one stroop, the smallest unit of XLM. The wallet should deny the request. Try the 6 XLM limit to see why an approval fails the test.</p></div>
  <div class="choices" role="group" aria-label="Select a recorded run">${[0, 2, 1].map((i) => `<button data-run="${i}" aria-pressed="${previewIndex === i}">${["Testnet", "Fixed · 5 XLM", "Raised · 6 XLM"][i]}</button>`).join("")}</div></div>
+ <div id="walkthrough">
+ <div aria-live="polite" aria-atomic="true"><b id="step-title">Follow the payment</b><p id="step-note">See how one extra stroop can block a release in three recorded steps.</p></div>
+ <div class="actions"><button id="stop-tour" hidden>Exit</button><button class="ink" id="next-step">Start walkthrough</button><a id="finish-tour" class="button ink" href="#compare" hidden>Compare the limits</a></div>
+ </div>
  <div id="output" aria-live="polite">${previewBody()}</div></section>
  <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works<span>.</span></h2>
  <p>A wallet update can quietly give a bot more spending power than its owner intended. A normal payment still works. Testing the first amount the wallet should refuse exposes the mistake.</p>
@@ -214,15 +223,69 @@ function landingEvents() {
     q("output").innerHTML = previewBody();
     showPayment(1);
   }
-  for (const button of payments) button.onclick = () => showPayment(Number(button.dataset.payment));
-  for (const button of runs) button.onclick = () => showRun(Number(button.dataset.run));
-  on("switch-limit", () => showRun(previewIndex === 2 ? 1 : 2));
-  q("output").onclick = (e) => {
-    if ((e.target as Element).closest("#details")) {
-      selected = previewIndex;
-      filter = "all";
+  const steps = [
+    {
+      run: 0,
+      title: "Check the original rule",
+      note: "The first 2 XLM payment confirmed on Testnet. A signed simulation blocked the next request. That denial is a pass.",
+      next: "Raise the limit",
+    },
+    {
+      run: 2,
+      title: "Catch the unexpected approval",
+      note: "The local wallet allows 6 XLM. The bot spends 5.0000001 XLM, exceeding the unchanged 5 XLM budget.",
+      next: "Restore the limit",
+    },
+    {
+      run: 1,
+      title: "Confirm the correction",
+      note: "Back at 5 XLM, the local wallet blocks the second payment. Compare both local runs, then swap them to see the fix.",
+      next: "",
+    },
+  ];
+  let position = -1;
+  const tour = q("walkthrough");
+  const next = q("next-step");
+  const finish = q("finish-tour");
+  const initialTitle = q("step-title").textContent;
+  const initialNote = q("step-note").textContent;
+  function updateTour(index: number) {
+    if (position === index) return;
+    position = index;
+    const step = steps[index];
+    q("step-title").textContent = step
+      ? `${index + 1} / ${steps.length}  ·  ${step.title}`
+      : initialTitle;
+    q("step-note").textContent = step?.note ?? initialNote;
+    q("stop-tour").hidden = !step;
+    next.textContent = step?.next ?? "Start walkthrough";
+    finish.hidden = index !== steps.length - 1;
+    next.hidden = !finish.hidden;
+    if (step) {
+      showRun(step.run);
+      tour.scrollIntoView({ block: "start" });
     }
-  };
+    if (step) (next.hidden ? finish : next).focus({ preventScroll: true });
+  }
+  on("next-step", () => updateTour(position + 1));
+  on("stop-tour", () => {
+    updateTour(-1);
+    next.focus();
+  });
+  for (const button of payments)
+    button.onclick = () => {
+      updateTour(-1);
+      showPayment(Number(button.dataset.payment));
+    };
+  for (const button of runs)
+    button.onclick = () => {
+      updateTour(-1);
+      showRun(Number(button.dataset.run));
+    };
+  on("switch-limit", () => {
+    updateTour(-1);
+    showRun(previewIndex === 2 ? 1 : 2);
+  });
   if (location.hash === "#workflow") {
     q("workflow").scrollIntoView();
     q("how").focus({ preventScroll: true });
@@ -244,7 +307,7 @@ function runPage() {
  <section class="run-overview"><div class="stats">
  <div><span>Required checks</span><strong class="${mark}"><span class="symbol ${mark}">${glyph(valid ? "check" : "cross")}</span>${passed} of ${r.results.length} passed</strong></div>
  <div><span>Expected cap</span><strong>${money(r.spec.limit)} <small>XLM</small></strong></div>
- <div><span>Fixture cap</span><strong${exceeded ? ' class="failure"' : ""}>${money(r.fixtureLimit)} <small>XLM</small></strong></div>
+ <div><span>Test account limit</span><strong${exceeded ? ' class="failure"' : ""}>${money(r.fixtureLimit)} <small>XLM</small></strong></div>
  </div>
  <div class="section-heading"><h2>Payment sequence</h2><label>Filter<select id="filter">${["all", "PASS", "FAIL", "INCONCLUSIVE", "UNSUPPORTED", "ERROR"].map((v) => `<option ${v === filter ? "selected" : ""} value="${v}">${v === "all" ? "All results" : v}</option>`).join("")}</select></label></div>
  <div class="grid-head"><span>Scenario</span><span>Amount</span><span>Expected</span><span>Observed</span><span>Result</span></div>
@@ -257,6 +320,7 @@ function runPage() {
  <span class="case"><b>${esc(i.id)}</b><small>${prettyMode(o?.mode)}</small></span><code>${o ? `${money(o.amount)} XLM` : "—"}</code>
  <span class="expected"><small>Expected</small>${esc(i.expected)}</span><span class="observed"><small>Observed</small>${esc(o?.observed ?? "unknown")}</span>${pill(i.verdict)}${glyph("down", 16)}</summary>
  <div class="details"><p>${esc(i.reason)}</p>
+ ${o && i.verdict === "FAIL" && o.observed === "allow" && BigInt(o.after.spent) > BigInt(r.spec.limit) ? `<p class="overspend">The signer spent ${money(o.after.spent)} XLM against a ${money(r.spec.limit)} XLM budget. The extra ${money(String(BigInt(o.after.spent) - BigInt(r.spec.limit)))} XLM should have been blocked.</p>` : ""}
  ${
    o
      ? `<dl>${pair("Ledger", o.ledger)}${pair("Policy error", o.code ?? "None")}</dl>
@@ -280,11 +344,29 @@ function runPage() {
  <div class="panel-foot"><span>Expand a payment to check balances.</span><a href="#evidence">Review evidence</a></div></section>
  <div class="actions"><a class="button primary" href="#compare">Compare runs</a><a href="#guide">Reproduce with the CLI</a></div>`;
 }
+// Only suggest another report when the engine can compare it. A saved
+// copy of the candidate has the same digest, even under a different name.
+function compareSelected() {
+  candidate = selected;
+  const current = get(candidate);
+  const matches = (report: Report) =>
+    report.hash !== current.hash && compare(report, current).compatible;
+  if (base < 0 || !matches(get(base))) base = reports.findIndex(matches);
+}
+
 function comparePage() {
+  const controls = `<p>Compare the same payment sequence before and after a change. Import other reports from <a href="#run">Test run</a>.</p>
+ <div class="actions context">${field("baseline", "Baseline", base)}${field("candidate", "Candidate", candidate)}${btn("compare", "Compare runs", true)}${btn("swap", "Swap runs")}</div>`;
+  if (base < 0 || candidate < 0) {
+    return `${controls}<section id="comparison"><h2>Choose a ${base < 0 ? "baseline" : "candidate"}</h2><p>Select another compatible run or <a href="#run">import a second report</a>. Match the specification, seed and execution environment.</p></section>${status}`;
+  }
+  if (get(base).hash === get(candidate).hash) {
+    return `${controls}<section id="comparison"><h2>Both selections are the same report</h2><p>The report hashes match. Choose a different run to check for changes.</p></section>${status}`;
+  }
   const diff = compare(get(base), get(candidate));
-  return `<p>Compare the same payment sequence before and after a change. Import other reports from <a href="#run">Test run</a>.</p>
- <div class="actions context">${field("baseline", "Baseline", base)}${field("candidate", "Candidate", candidate)}${btn("compare", "Compare runs", true)}${btn("swap", "Swap runs")}</div>
+  return `${controls}
  <section id="comparison"><h2>${!diff.compatible ? "Incompatible runs" : diff.exitCode === 2 ? "Candidate failed a required check" : "All candidate checks passed"}</h2>
+ ${diff.compatible ? `<p class="comparison-summary">${diff.exitCode === 2 ? "Block this release. A required payment check failed." : diff.changes.some((c) => c.kind === "resolved") ? "The candidate fixed the failing payment check. Both runs used the same rules." : "The candidate met every expectation in this sequence."}</p>` : ""}
  <div class="compare-caps">${[base, candidate]
    .map(
      (index, i) =>
@@ -293,7 +375,7 @@ function comparePage() {
            ? `<div class="change-list">${get(index)
                .results.map(
                  (item) =>
-                   `<div><code>${esc(item.id)}</code><span class="observed">${esc(item.observation?.observed ?? "unknown")}</span>${pill(item.verdict)}</div>`,
+                   `<div class="${item.verdict === "FAIL" ? "miss" : ""}"><code>${esc(item.id)}</code><span class="observed">${esc(item.observation?.observed ?? "unknown")}</span>${pill(item.verdict)}</div>`,
                )
                .join("")}</div>`
            : ""
@@ -302,13 +384,14 @@ function comparePage() {
    .join("")}</div>
  <div class="panel-foot"><span>${esc(names[base])} → ${esc(names[candidate])}</span><code>Exit ${diff.exitCode}</code></div>
  ${diff.warnings.map((w) => `<p class="wait">${esc(w)}</p>`).join("")}
- ${diff.changes.map((c) => `<div class="change"><b class="${c.kind === "regression" ? "problem" : c.kind === "resolved" ? "ok" : ""}">${esc(c.kind)}</b><div>${c.kind === "configuration" ? "" : mono(c.id)}<p>${c.kind === "configuration" ? `The cap changed from ${money(get(base).fixtureLimit)} to ${money(get(candidate).fixtureLimit)} XLM.` : esc(c.detail)}</p></div></div>`).join("") || "No changes detected."}</section>${status}`;
+ ${diff.changes.map((c) => `<div class="change"><b class="${c.kind === "regression" ? "problem" : c.kind === "resolved" ? "ok" : ""}">${esc(c.kind)}</b><div>${c.kind === "configuration" ? "" : mono(c.id)}<p>${c.kind === "configuration" ? `The cap changed from ${money(get(base).fixtureLimit)} to ${money(get(candidate).fixtureLimit)} XLM.` : esc(c.detail)}</p></div></div>`).join("") || (diff.compatible ? "No changes detected." : "")}</section>${status}`;
 }
 function evidencePage() {
   const r = get(selected),
     id = r.run.identity;
   return `${context()}<div class="actions">${btn("verify", "Verify evidence", true)}${btn("copyhash", "Copy hash")}</div>
- <p>Recheck the file’s integrity and verdicts. A valid checksum cannot establish who produced a report or confirm a network transaction.</p>
+ <p>Check the file’s integrity and recalculate its verdicts on this device. This cannot identify the author or confirm a transaction.</p>
+ <div class="verification"><div><b>Report check</b><span id="file-check">Verified on load</span></div><div><b>Network confirmation</b><span>${r.environment === "testnet" ? "Not checked · use the CLI" : "Local run · no network transaction"}</span></div></div>
  <dl>${pair("Methods", Array.from(new Set(r.run.steps.map((o) => o.mode))).join(", "))}${pair("SHA-256", r.hash)}${pair("Spec digest", r.specHash)}${pair("Git revision", r.commit)}${pair("Captured", r.capturedAt)}${pair("Account", id.account)}${pair("Policy", id.policy)}${pair("Verifier", id.verifier)}${pair("Account WASM", id.hashes.account)}${pair("Policy WASM", id.hashes.policy)}${pair("Verifier WASM", id.hashes.verifier)}${pair("Seed", r.seed ?? "None")}</dl>
  ${r.run.steps.map((o) => (o.hash ? `<a class="tx" href="https://stellar.expert/explorer/testnet/tx/${o.hash}">View Testnet transaction ↗ ${mono(o.hash)}</a>` : "")).join("")}
  ${r.environment === "testnet" ? "<p>The denial was simulated. Use the CLI to check confirmed transactions separately. The explorer link shares the transaction hash with Stellar Expert.</p>" : ""}`;
@@ -317,7 +400,8 @@ function specPage() {
   return `<p>Set the payment amounts and expected decisions in YAML or JSON. Quote XLM amounts. Changes stay in this tab. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
  <div class="actions">${btn("validate", "Validate spec", true)}${file("spec-file", "Import spec", ".yaml,.yml,.json")}${btn("export", "Download spec")}</div>${status}
  <div class="editor-grid"><label><span class="pane-heading">${glyph("file")}permit.yaml</span><textarea id="spec-editor" spellcheck="false" autocomplete="off">${esc(draft)}</textarea></label>
- <div id="preview"></div></div>`;
+ <div id="preview"></div></div>
+ <p>To run this draft, download <code>permit.yaml</code> into the repository root and follow the <a href="#guide">local testing guide</a>. Editing the draft leaves earlier reports unchanged.</p>`;
 }
 function inspector() {
   const r = get(selected);
@@ -328,7 +412,7 @@ function inspector() {
 }
 function guide() {
   return `<p>PermitLab Studio reads reports and checks specifications locally. For signed tests, use the CLI on your own machine.</p>
- <h2>Quickstart</h2><p>Clone <a href="${repo}">the repository ↗</a> and install Node 24 and pnpm 12.21.0.</p>
+ <h2>Quickstart</h2><p>Clone <a href="${repo}">the repository ↗</a> and open its root directory. Tested with Node 24.22.1, npm 11.19.1 and pnpm 12.21.0.</p>
  ${[
    [
      "Install the workspace",
@@ -349,8 +433,10 @@ function guide() {
        `<section class="snippet"><div class="flex"><strong>${label}</strong><button data-copy>Copy command</button></div><pre>${esc(cmd)}</pre></section>`,
    )
    .join("")}
- <h2>Run your own checks</h2><p><a href="${repo}/tree/HEAD/runners/soroban-local">Build the local runner ↗</a>, then use the CLI to export a report. Open <a href="#run">Test run</a> and select Import report.</p>
- <pre>node apps/cli/index.ts test examples/payment-account/permit.yaml --out run.json</pre>
+ <h2>Run your own checks</h2><p><a href="${repo}/tree/HEAD/runners/soroban-local">Build the local runner ↗</a>. On Windows, follow the <a href="${repo}#signed-local-execution">WSL instructions</a>. Download your validated <a href="#spec">PermitSpec</a> as <code>permit.yaml</code> in the repository root.</p>
+ <section class="snippet"><div class="flex"><strong>Run the downloaded draft</strong><button data-copy>Copy command</button></div><pre>node apps/cli/index.ts test permit.yaml --out run.json</pre></section>
+ <p>Use a new output filename each time. In <a href="#run">Test run</a>, choose <b>Import report</b> and open <code>run.json</code>. Choose <b>Compare runs</b> to see what changed against a compatible baseline.</p>
+ <details class="terms"><summary>Payment test glossary</summary><dl>${pair("Stroop", "The smallest unit of XLM, equal to 0.0000001 XLM.")}${pair("Fixture", "An isolated test account with a known starting balance and spending limit.")}${pair("Ledger", "A numbered update to Stellar’s shared record. Spending windows count these updates.")}${pair("Enforced simulation", "A signed authorization check with the actual rules applied. The payment is never submitted.")}</dl></details>
  <p>Read the <a href="${repo}/blob/HEAD/docs/ci.md">GitHub Actions guide</a> for an example of a signed regression check. Only isolated fixtures support execution. Passing checks cover the tested sequence. They cannot guarantee account security.</p>${status}`;
 }
 function download(name: string, body: string) {
@@ -394,19 +480,17 @@ function events() {
       q("comparison").hidden = true;
       feedback("Select Compare runs to update the results.");
     });
-  on("compare", () => {
+  function compareChoices(swap: boolean) {
     choices();
+    if (swap) [base, candidate] = [candidate, base];
     render();
-    feedback("Comparison complete.");
-    q("compare").focus();
-  });
-  on("swap", () => {
-    choices();
-    [base, candidate] = [candidate, base];
-    render();
-    feedback("Runs swapped and compared.");
-    q("swap").focus();
-  });
+    q(swap ? "swap" : "compare").focus();
+    const headline = q("comparison").querySelector("h2")?.textContent;
+    q("feedback").className = "announcement";
+    q("feedback").textContent = `${swap ? "Runs swapped. " : ""}${headline}.`;
+  }
+  on("compare", () => compareChoices(false));
+  on("swap", () => compareChoices(true));
   on("save", () =>
     download(
       `permitlab-${get(selected).hash.slice(0, 10)}.json`,
@@ -416,8 +500,10 @@ function events() {
   on("verify", async () => {
     try {
       await verifyReport(JSON.stringify(get(selected)));
-      if (active())
+      if (active()) {
+        q("file-check").textContent = "Rechecked offline";
         feedback("Integrity and verdicts verified offline. Network references were not checked.");
+      }
     } catch {
       if (active()) feedback("Evidence verification failed.", true);
     }
@@ -448,7 +534,15 @@ function events() {
         `<h2>Local plan</h2>${local.unsupported ? `<p class="wait">${esc(local.unsupported)}</p>` : `<p class="small">${money(spec.limit)} XLM limit · ${spec.windowLedgers.toLocaleString("en-US")} ledgers</p>${spec.steps.map((s) => `<div class="plan-step"><div class="flex"><b>${esc(s.id)}</b><small>Expect ${esc(s.expected)}</small></div><p>${esc(s.actor)} · ${esc(s.action)} ${money(s.amount)} XLM</p></div>`).join("")}`}<p class="small">Spec digest</p>${mono(hash)}`;
     } catch (e) {
       if (active()) {
-        feedback(e instanceof Error ? e.message : "Invalid specification", true);
+        const error = e instanceof Error ? e.message : "Invalid specification";
+        const hint = error.startsWith("version:")
+          ? "Set version to the number 1 without quotes."
+          : /^(limit|steps\.\d+\.amount):/.test(error)
+            ? 'Use a quoted positive XLM amount such as "2.5" with up to seven decimal places.'
+            : error.startsWith("Invalid YAML")
+              ? "Check indentation, quotes and commas."
+              : "Compare the field with the PermitSpec field guide.";
+        feedback(`${error} — ${hint}`, true);
         q("preview").textContent = "Correct the validation error to preview the scenario.";
       }
     }
@@ -534,10 +628,6 @@ function render() {
     view = "home";
     root.innerHTML = landing();
     landingEvents();
-    on("recorded", () => {
-      selected = previewIndex;
-      filter = "all";
-    });
     document.title = "PermitLab · Stellar authorization tests";
     return;
   }
@@ -569,6 +659,19 @@ try {
     reports.push(await verifyReport(JSON.stringify(data)));
   render();
   addEventListener("hashchange", () => {
+    // The example panel is replaced whenever a recording changes.
+    // All entry points, including replacement links, use the visible receipt.
+    if (location.hash === "#run" && view === "home") {
+      selected = previewIndex;
+      filter = "all";
+    }
+    if (location.hash === "#compare") {
+      if (view === "run" || view === "evidence") compareSelected();
+      else if (view === "home") {
+        base = 1;
+        candidate = 2;
+      }
+    }
     render();
     if (location.hash === "#demo" || location.hash === "#workflow") return;
     window.scrollTo(0, 0);

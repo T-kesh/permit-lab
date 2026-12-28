@@ -314,6 +314,119 @@ test("a changed draft stays separate from the example and requires new validatio
   await expect(editor).toHaveValue(/limit: "6"/);
 });
 
+test("Open Studio follows the visible receipt and clears an old filter", async ({ page }) => {
+  await page.goto("/#run");
+  await page.selectOption("#filter", "PASS");
+  await link(page, "PermitLab").click();
+  await action(page, "Try 6 XLM limit").click();
+  await link(page, "Open Studio").click();
+  await expect(page.locator("#selected")).toHaveValue("2");
+  await expect(page.locator("#filter")).toHaveValue("all");
+  await expect(page.locator(".stats")).toContainText("1 of 2 passed");
+});
+
+test("Compare runs carries the selected recording even without a matching baseline", async ({
+  page,
+}) => {
+  await page.goto("/#run");
+  await page.selectOption("#selected", "3");
+  await link(page, "Compare runs").click();
+  await expect(page.locator("#candidate")).toHaveValue("3");
+  await expect(page.locator("#comparison")).toContainText("Choose a baseline");
+  await expect(page.locator("#comparison")).not.toContainText("Exit");
+  await page.selectOption("#baseline", "0");
+  await action(page, "Compare runs").click();
+  await expect(page.locator("#comparison")).toContainText("Incompatible runs");
+  await expect(page.locator("#comparison")).not.toContainText("No changes detected");
+});
+
+test("a new imported candidate replaces the previous comparison", async ({ page }) => {
+  await page.goto("/#run");
+  await page.locator("#report-file").setInputFiles(fixture("corrected.json"));
+  await expect(page.locator("#selected")).toHaveValue("4");
+  await link(page, "Compare runs").click();
+  await expect(page.locator("#candidate")).toHaveValue("4");
+  await expect(page.locator("#baseline")).toHaveValue("2");
+  await expect(page.locator("#comparison")).toContainText("Exit 0");
+  await expect(page.locator("#comparison")).toContainText("resolved");
+});
+
+test("a report and its reimport cannot be presented as independent checks", async ({ page }) => {
+  await page.goto("/#evidence");
+  await page.locator("#report-file").setInputFiles(fixture("corrected.json"));
+  await expect(page.locator("#selected")).toHaveValue("4");
+  await link(page, "Compare").click();
+  await expect(page.locator("#candidate")).toHaveValue("4");
+  for (const id of ["1", "4"]) {
+    await page.selectOption("#baseline", id);
+    await action(page, "Compare runs").click();
+    await expect(page.locator("#comparison")).toContainText("same report");
+    await expect(page.locator("#comparison")).not.toContainText(/Exit 0|checks passed/);
+  }
+});
+
+test("the guided example connects the denial, failure, correction and comparison", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/#demo");
+  await action(page, "Start walkthrough").click();
+  await expect(page.locator("#step-note")).toContainText("Testnet");
+  await action(page, "Raise the limit").click();
+  await expect(page.locator(".excess-value")).toHaveText("5.0000001 XLM");
+  await expect(page.locator(".stamp")).toHaveText("FAIL");
+  await action(page, "Restore the limit").click();
+  await expect(page.locator(".stamp")).toHaveText("PASS");
+  await expect(page.locator(".count")).toHaveText("2 of 2 passed");
+  await expect(link(page, "Compare the limits")).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await link(page, "Compare the limits").click();
+  await expect(page.locator("#comparison")).toContainText("Exit 2");
+  await action(page, "Swap runs").click();
+  await expect(page.locator("#comparison")).toContainText("Exit 0");
+});
+
+test("changing the recording leaves the walkthrough and updates the run link", async ({ page }) => {
+  await page.goto("/#demo");
+  await action(page, "Start walkthrough").click();
+  await action(page, "Exit").click();
+  await expect(action(page, "Start walkthrough")).toBeFocused();
+  await action(page, "Start walkthrough").click();
+  await page.locator('[data-run="2"]').click();
+  await expect(action(page, "Start walkthrough")).toBeVisible();
+  await link(page, "Check the payment results").click();
+  await expect(page.locator("#selected")).toHaveValue("2");
+  await page.locator('[data-scenario="over-by-one"] summary').click();
+  await expect(page.locator(".overspend")).toContainText("0.0000001 XLM");
+});
+
+test("invalid amounts get practical guidance and the local guide uses the exported filename", async ({
+  page,
+}) => {
+  await page.goto("/#spec");
+  const editor = page.locator("#spec-editor");
+  await editor.fill((await editor.inputValue()).replace('limit: "5"', "limit: 5"));
+  await action(page, "Validate spec").click();
+  await expect(page.locator("#feedback")).toContainText("quoted positive XLM amount");
+  await link(page, "local testing guide").click();
+  await expect(page.getByRole("main")).toContainText("test permit.yaml --out run.json");
+  await page.locator(".terms summary").click();
+  await expect(page.locator(".terms dd").first()).toBeVisible();
+});
+
+test("offline checks keep Testnet confirmation separate from local report integrity", async ({
+  page,
+}) => {
+  await page.goto("/#evidence");
+  await action(page, "Verify evidence").click();
+  await expect(page.locator("#file-check")).toHaveText("Rechecked offline");
+  await expect(page.locator(".verification")).toContainText("Not checked");
+  await page.selectOption("#selected", "1");
+  await expect(page.locator("#file-check")).toHaveText("Verified on load");
+  await expect(page.locator(".verification")).toContainText("no network transaction");
+  await expect(page.locator(".tx")).toHaveCount(0);
+});
+
 const views = [
   ["PermitSpec", "spec"],
   ["Inspector", "inspect"],
