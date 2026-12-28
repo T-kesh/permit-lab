@@ -1,13 +1,14 @@
 # PermitLab · Full Orbit submission kit
 
-Owner review draft, 25 December 2026. Target submission on 28 December. The [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) controls. The last successful rules check showed the 9 December revision and a **29 December 2026, 20:00 UTC (21:00 WAT)** deadline. Recheck on the event page before entering. The owner submits the entry.
+Owner review draft, 28 December 2026. The [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) controls. The 28 December check showed a **29 December 2026, 20:00 UTC (21:00 WAT)** deadline. Verify the countdown on the entry page. Only the owner submits.
 
 ## Suggested form fields
 
 | Field | Suggested entry |
 | --- | --- |
 | Name | PermitLab |
-| One-line description | Test what a Stellar smart account signer can spend and catch permission changes before release. |
+| One-line description | Catch Stellar wallet updates that let a payment bot overspend. |
+| Short description | PermitLab helps Stellar wallet developers test spending limits with signed payments, review unexpected approvals in Studio and block regressions in GitHub Actions. |
 | Demo | [Open Studio](https://permitlab.jovialbaton3.chatgpt.site/) |
 | Source | [T-kesh/permit-lab](https://github.com/T-kesh/permit-lab) |
 | Network | Stellar Testnet |
@@ -16,20 +17,23 @@ Owner review draft, 25 December 2026. Target submission on 28 December. The [off
 
 ## Project description
 
-**PermitLab — Test permissions before trusting them.**
+A wallet developer reviews a change to a payment bot’s spending limit. The first payment works. Can the bot now spend more than its owner intended?
 
-PermitLab helps Stellar wallet developers catch changes in what a delegated signer can spend. Write the intended policy in YAML or JSON, run signed payments on an isolated Soroban fixture and compare the observed decisions with your expectations. A required mismatch can stop a release in GitHub Actions.
+PermitLab lets the developer write the expected decisions in YAML or JSON, then run signed payments on an isolated Stellar smart account. The CLI checks each decision, the wallet and recipient balances, and the amount spent so far. A teammate can review the same report in Studio. GitHub Actions can stop a release when a required check fails.
 
-The example gives an automated signer 5 XLM per spending window. After a 2 XLM payment, the signer tries to spend 3.0000001 XLM. A deliberately misconfigured local account allows it. With the cap corrected from 6 to 5 XLM, the same test catches the one-stroop excess and the account denies the payment. The developer keeps the same specification throughout.
+Try the 6 XLM limit in Studio. The bot has a 5 XLM budget and has spent 2 XLM. It asks for 3.0000001 XLM. Our deliberately misconfigured local wallet approves the request, one stroop over budget. Restoring the 5 XLM limit blocks it. The expected rule stays the same across both runs.
 
-The project also includes a deployed OpenZeppelin 0.8.0 smart account on Stellar Testnet. The first payment confirmed on the ledger. A signed, enforced simulation rejected the second with spending-policy error 3221. Studio and the CLI let developers examine the evidence, compare runs and recheck the reported verdicts. Signing stays local. Results cover the tested fixture and scenarios only.
+A separate Stellar Testnet recording shows a confirmed 2 XLM payment. The second request was denied in signed, enforced simulation with policy error 3221. It was never submitted and has no transaction hash.
 
-**Development disclosure.** I am the solo entrant and directed the product scope, requirements and design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. I used OpenAI image generation for the report printer artwork on the landing page. The project uses the MIT license. The [security notes](../security/threat-model.md) explain the trust assumptions. No professional audit or customer adoption is claimed.
+Studio replays recorded results without a wallet. The CLI can recheck confirmed transaction references while network history is available. Current tests cover direct payments by one restricted signer on an OpenZeppelin 0.8.0 smart account within a single spending window.
+
+**Development disclosure**
+
+I am the solo entrant and directed the product scope, requirements and design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. I used OpenAI image generation for the receipt printer artwork on the landing page. The software has not undergone a professional security audit.
 
 ## Links for judges
 
-- [Start with the recorded example](https://permitlab.jovialbaton3.chatgpt.site/#demo). Pick **Raised · 6 XLM**, then **Fixed · 5 XLM**. The same expectation fails under the raised cap and passes after correction. Open [Compare](https://permitlab.jovialbaton3.chatgpt.site/#compare) for both decisions side by side.
-
+- [60-second walkthrough](../../README.md#60-second-walkthrough) · [Interactive example](https://permitlab.jovialbaton3.chatgpt.site/#demo) · [Side-by-side comparison](https://permitlab.jovialbaton3.chatgpt.site/#compare)
 - [Repository](https://github.com/T-kesh/permit-lab) · [Setup and architecture diagram](../../README.md) · [Example PermitSpec](../../examples/payment-account/permit.yaml) · [Build and install the CLI](../cli-packaging.md)
 - [Testnet fixture and reproduction](../architecture/authorization-proof.md). Account `CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65` uses the [pinned spending policy and verifier](../research/stellar-capabilities.md).
 - [Deployment](https://stellar.expert/explorer/testnet/tx/99362dbfaf56641835f9a332a143417c53904c16f161428c71d4796758f067a1) · [Rule installation](https://stellar.expert/explorer/testnet/tx/29f36f72c5c09100d009dac5b18f3148ba1c8d43a2d6cf6a52dcbcdca78def14) · [2 XLM payment at ledger 6424476](https://stellar.expert/explorer/testnet/tx/a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c)
@@ -37,9 +41,9 @@ The project also includes a deployed OpenZeppelin 0.8.0 smart account on Stellar
 
 ## Rehearsal
 
-Install both sets of dependencies using the [README](../../README.md#how-to-run). From the repository root, start Studio with `pnpm studio` and open [the local app](http://127.0.0.1:4173/). Use a second terminal for the commands below. The CLI and browser walkthroughs were exercised on 25 December. Check the [release report](report.md) for the exact revision.
+Install both sets of dependencies using the [README](../../README.md#how-to-run). From the repository root, start Studio with `pnpm studio` and open [the local app](http://127.0.0.1:4173/). Use a second terminal for the commands below. Check [validation notes](validation.md) for the tested revisions and the [security notes](../security/threat-model.md) for trust assumptions.
 
-Use the screenshots from [Studio](screens/studio.png), [the controlled failure](screens/regression.png), [the correction](screens/resolved.png), [the Testnet recording](screens/testnet.png) and [mobile](screens/mobile.png). These are captures of the report viewer.
+Use the screenshots from [Studio](screens/studio.png), [the controlled failure](screens/regression.png), [the correction](screens/resolved.png), [the Testnet recording](screens/testnet.png) and [mobile](screens/mobile.png). Choose the clearest view at the final display size.
 
 Run each line separately. The first comparison deliberately returns 2. The reverse returns 0. These commands evaluate **previously captured reports** without signing or contacting Testnet.
 
@@ -52,16 +56,19 @@ node apps/cli/index.ts verify examples/regression-demo/testnet.json
 
 For fresh local execution, build the [signed Soroban runner](../../runners/soroban-local/README.md), then follow the [local execution instructions](../../README.md#signed-local-execution). Show the controlled failure at 60,000,000 stroops and the default corrected run at 50,000,000. Keep fresh output files distinct from the saved examples. Only use the explicit Testnet write procedure for a new disposable experiment.
 
-## Two-minute video script
+## Two-minute demo rehearsal
 
-| Time | Show | Say |
+Use the same sequence for a live walkthrough or for captions. Times are approximate. Announce when you switch from the local recordings to the separate Testnet capture.
+
+| Time | Show | Explain |
 | --- | --- | --- |
-| 0–15 s | Open **PermitSpec**, then **Validate spec**. Highlight the two amounts and expected outcomes. | “Our automated signer has a five-XLM allowance. It has already spent two. Can it spend three more, plus one stroop?” |
-| 15–35 s | In **Test run**, choose **Raised cap**. Filter by FAIL and expand `over-by-one`. | “We deliberately raised the local spending limit to six XLM. The specification expected a denial. The account allowed the second payment. You can see the wallet balance change.” |
-| 35–55 s | Show the forward CLI diff, then **Compare** with **Corrected cap** as baseline and **Raised cap** as candidate. Select **Swap runs**. | “The CLI returns two for this regression. We restored the cap to five and repeated the same signed sequence. Now the mismatch is resolved. The specification stayed the same.” |
-| 55–85 s | Choose **Recorded Testnet** in **Test run**. Expand both cases. Show the payment reference in **Evidence**. | “Here is a separate Testnet capture. The first payment confirmed. The second failed in signed, enforced simulation with policy error 3221. We never submitted it, so it has no transaction hash.” |
-| 85–105 s | Select **Verify evidence** and **Download report**. Show the CLI verification output. | “Both tools check the report digest and recalculate the verdicts. The checksum alone cannot prove who created the file. We can look up confirmed transactions separately while RPC history is available.” |
-| 105–120 s | Show the [Quality workflow](../../.github/workflows/quality.yml) and a verified job summary for the exact revision if available. | “Our release check compares a signed local run against a baseline. A separate control raises the cap deliberately and checks that the regression blocks release. No wallet keys go into CI.” |
+| 0–25 s | Start with the homepage receipt, then **Try 6 XLM limit**. | Both wallets allow 2 XLM. The next request exceeds the bot’s remaining 3 XLM allowance by one stroop. The local wallet with the higher limit approves it. |
+| 25–38 s | Select **Open recorded run**, then **PermitSpec** and **Validate spec**. | The developer wrote the expected decisions independently. The budget stays at 5 XLM in both runs. |
+| 38–50 s | Return to **Test run**. Filter by FAIL and expand `over-by-one`. | The budget violation shows up in actual spending. It rose from 2 to 5.0000001 XLM. |
+| 50–71 s | Open **Compare runs**. Show the forward CLI diff and **Swap runs**. | Raising the wallet limit introduces a failure and returns exit 2. Restoring the limit resolves the failure and returns exit 0. |
+| 71–85 s | Choose **Recorded Testnet** in **Test run**. Expand the second payment. | The first payment confirmed. The second failed in signed, enforced simulation with policy error 3221. Balances stayed unchanged. |
+| 85–102 s | Select **Verify evidence** and show the transaction link and CLI verification. | The tools check the report digest and recalculate verdicts. This cannot prove who produced the file. Only the confirmed payment has a transaction reference. |
+| 102–114 s | Show the [Quality workflow](../../.github/workflows/quality.yml), recorded job results with their revision, and links to Studio and the source. | Developers can run the same review before merging a wallet change. CI compares signed local runs and checks that a deliberate overspend fails. |
 
 **Suggested screenshots.** Capture the expanded failed case with both caps visible, the reversed comparison showing the resolution, and the Testnet payment alongside its simulation label. Include one mobile view with readable amounts. Keep the source labels and relevant ledger in frame. Crop private paths, unrelated tabs and account menus.
 
@@ -71,14 +78,16 @@ For fresh local execution, build the [signed Soroban runner](../../runners/sorob
 
 ### Required by the published event rules
 
-- [ ] Check the [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), countdown and [eligibility checklist](../research/hackathon-rules.md). Confirm every entrant meets §3 privately. Confirm original work during the eligible period and rights to dependencies and assets.
+- [x] Register on DoraHacks and review the [eligibility checklist](../research/hackathon-rules.md), originality, licensing and asset permissions privately.
+- [ ] Check the [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) and countdown again before submitting. Resolve any changes to eligibility or submission terms.
 - [ ] Confirm public, signed-out access to the complete source and README at the intended revision. Check that the default branch or submission link opens the correct code. Verify the setup, one-command demo, nonsecret configuration and limitation disclosures from a fresh clone.
 - [ ] Include the working Testnet contract ID or transaction references and reproducible run instructions or a live link. The event makes a demo video optional.
-- [ ] Register and submit the BUIDL on DoraHacks before close. Retain the receipt and commit reference. Only the owner submits.
+- [ ] Submit the BUIDL on DoraHacks before close. Retain the receipt and commit reference. Only the owner submits.
 
 ### Open checks and additional project goals
 
-- [ ] Check the signed-in form for team size, AI assistance, attribution and any additional fields. The public event rules state no numerical team limit or specific AI disclosure rule. Resolve uncertainties directly with the organizers before entry.
+- [x] Review the signed-in form and prepare the development disclosure covering Codex assistance and the receipt printer artwork.
 - [ ] Review [validation](validation.md), [judging evidence](judging.md), [commercial roadmap](../research/market-validation.md) and [development status](../status.md). Repeat release checks on the submitted revision, including the browser walkthrough, accessibility, mobile screenshots, CLI packaging, security and CI artifacts.
-- [x] Deploy the read-only Studio over HTTPS and verify signed-out access. Include the public link above in the form.
+- [x] Deploy the read-only Studio over HTTPS and verify signed-out access.
+- [ ] Open the public link in the submission preview. Check that the release and the linked source show the intended walkthrough.
 - [ ] Review screenshots and any optional video before submitting. Confirm the preview contains the disclosure, public repository and accurate network labels.

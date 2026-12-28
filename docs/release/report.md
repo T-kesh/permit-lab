@@ -1,10 +1,10 @@
 # PermitLab 0.1.0 release candidate
 
-**Studio update.** The original application and archive digests below identify the first evaluation kit. The [current interface](screens/studio.png) adds an interactive comparison on the landing page, explicit expected and observed columns and a separate editable plan preview. See the [updated checks](validation.md#studio-revision-on-25-december). Use the latest source to reproduce the revised UI. The original CLI and evidence remain compatible.
+Updated 28 December 2026. The [Studio](https://permitlab.jovialbaton3.chatgpt.site/) walkthrough connects a confirmed Testnet payment and a simulated denial to two controlled local runs. [Try the example](../../README.md#60-second-walkthrough) or inspect the [release checks](validation.md).
 
-25 December 2026 · [Tested application revision 99450d6](https://github.com/T-kesh/permit-lab/tree/99450d61d18c5e52fa2c0c8b6d025dce10eae857) · [GitHub Actions](https://github.com/T-kesh/permit-lab/actions/runs/51758443455)
+Opening a recording carries its selection into the report. Compare uses the selected run as the candidate and checks baseline compatibility. Studio and the CLI both reject a comparison of the same report, including renamed copies. The CLI returns exit code 3 for this case.
 
-**Decision.** The updated [Studio](https://permitlab.jovialbaton3.chatgpt.site/) serves the read-only build of [49a55d2](https://github.com/T-kesh/permit-lab/actions/runs/51789061903). The browser and signed local CI jobs passed. CLI distribution remains through source and the local package. No entry was submitted or registry package published.
+**Distribution.** Studio is read-only. Use the source tree or build a [CLI package](../cli-packaging.md) for local execution. The owner handles [submission](submission.md#owner-checklist). The release has no public npm package.
 
 ## What the experiment established
 
@@ -19,7 +19,7 @@ The [same specification](../../examples/payment-account/permit.yaml) expects a p
 
 [Reproduce the demo](submission.md#rehearsal) · [Trace the authorization path](../architecture/authorization-proof.md) · [Interpret report fields](../evidence.md)
 
-## Checks and distribution
+## Original distribution from 25 December\n\nThese results and hashes identify [revision 99450d6](https://github.com/T-kesh/permit-lab/actions/runs/51758443455). For the revised Studio and CLI use the [current validation log](validation.md) and the checksums bundled in the evaluation kit.
 
 A fresh public clone passed 165 workspace tests and 25 isolated proof tests with no skips. The signed host passed four Rust tests and the stateful integration sequence. All 18 Playwright tests passed, including navigation and reflow at seven viewport widths from 320 to 1440 px. A separate live Chrome read returned the correct spending period and cap. See the [validation log](validation.md) and [security review](security-review.md).
 
@@ -38,4 +38,4 @@ The installed CLI created three fresh local reports and re-imported the original
 - Execution covers one pinned OpenZeppelin 0.8.0 payment fixture, one spending signer and a single 17280-ledger period. Direct local transfers support customizable sequences. Testnet writes accept only the reviewed two-payment sequence on a fresh fixture. Named accounts are read-only. The broader proposed scenario catalog, including expiry, replay and signer rotation, remains outside this release.
 - Imported reports cannot authenticate their producer. RPC history can expire. Separate ledger reads are not atomic. The review does not replace an independent professional audit. Hosted checks ran on pushes. The pull-request-specific path has not been exercised with a live PR.
 - The demo serves only the Studio build. The package uses a working name and MIT license. Check [name and scope ownership](../research/market-sources.md) and third-party terms before registry publication.
-- Complete the [entry checklist](submission.md#owner-checklist), including eligibility, registration, signed-in form requirements and AI disclosure. Target 28 December for submission ahead of the published 29 December deadline. [Market validation](../research/market-validation.md) and [funding research](../research/community-fund.md) describe future work. No customers, awards or grants are claimed.
+- Review the [entry checklist](submission.md#owner-checklist) before submitting. [Market validation](../research/market-validation.md) and [funding research](../research/community-fund.md) describe future work. No customers, awards or grants are claimed.

@@ -1,5 +1,13 @@
 # Validation log
 
+## 28 December 2026
+
+The release pass ran lint, strict type checks, build, 166 workspace tests and 25 proof checks. All passed with no skipped tests. A fresh signed run through the WSL Soroban host observed the 6 XLM regression (exit 2), the corrected 5 XLM limit (exit 0, policy error 3221) and all four seed 42 boundary cases. The CLI also rejected both a repeated report and a reformatted copy with exit 3.
+
+Four new browser cases first reproduced the wrong selection or missing duplicate warning. The first expanded run passed 31 of 32 tests. Switching a recording replaced the link inside the example panel and lost the click handler. Selecting the report during navigation fixed that path. The repeat passed all 32 tests, including the guided example, verification labels, draft handoff, duplicate reports, incompatible baselines and seven viewport widths. A separate Chrome check covered receipt layout from 320 to 1920 pixels at 26 widths, with normal and reduced motion.
+
+The read-only Testnet reference check matched all five confirmed transactions. It cannot independently confirm the historical simulation, snapshot or producer. No new Testnet transactions were submitted during this pass.
+
 24 December 2026, UTC. Codex-assisted work on the supplied repository. The implementation and the independent checks use the same underlying Stellar and OpenZeppelin dependencies. These are engineering checks, not an external audit.
 
 | Gate | What ran | Outcome and recovery |

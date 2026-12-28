@@ -1,6 +1,6 @@
 # Development status
 
-Started 24 December 2026 at 20:44 UTC, about 119 hours before the published deadline. Internal target 28 December. Reserve 29 December for recovery and owner submission.
+Updated 28 December 2026. The working product covers signed payments by a restricted signer in one spending window. See the [release checks](release/validation.md) for test scope and the [entry checklist](release/submission.md#owner-checklist) for outstanding owner actions.
 
 | Phase | State | Evidence or next gate |
 | --- | --- | --- |
@@ -13,19 +13,16 @@ Started 24 December 2026 at 20:44 UTC, about 119 hours before the published dead
 | 6 - Generation | Verified | Boundary and replay tests passed. Seed 42 verified on host. |
 | 7 - Comparison | Verified | Same spec on raised and corrected caps produced a regression (2) and resolution (0). [Hosted tests](https://github.com/T-kesh/permit-lab/actions/runs/51671655969) passed for the engine. |
 | 8 - Evidence | Verified | [Evidence](evidence.md) round trips, 26 tests, four real captures. Checksums cannot authenticate a producer. |
-| 9 - CLI and SDK | Verified | [Offline tarball install](cli-packaging.md), strict TypeScript consumer and 18 CLI tests passed. Registry publication is outside this release. |
+| 9 - CLI and SDK | Verified | [Offline tarball install](cli-packaging.md), strict TypeScript consumer and CLI tests passed. Registry publication is outside this release. |
 | 10 - CI | Verified | [Signed push gate](https://github.com/T-kesh/permit-lab/actions/runs/51758079626), raised and corrected caps and evidence upload. PR-only base selection has no live PR exercise. |
-| 11 · Studio | Verified locally | [Browser workflow](studio.md), 20 tests at seven widths, four genuine reports and a live read of rules 0 and 1 at ledger 6435990. |
+| 11 · Studio | Verified locally | [Browser workflow](studio.md), 32 tests including report selection, the walkthrough, duplicate detection, import and export, and reflow at seven widths. |
 | 12 · Release | In progress | [Candidate report](release/report.md), [review](release/security-review.md), clean install, packaged CLI replay and [submission kit](release/submission.md). Owner review of the entry and final submission remain. |
-| Public Studio | Verified | [Public demo](https://permitlab.jovialbaton3.chatgpt.site/) from [49a55d2](https://github.com/T-kesh/permit-lab/actions/runs/51789061903). Browser and signed local CI passed. |
+| Public Studio | Verified | The [read-only demo](https://permitlab.jovialbaton3.chatgpt.site/) supports anonymous access. See the dated [validation log](release/validation.md) for the build and live checks. |
 | Hosted monitoring and billing | Deferred | Validate demand first |
 
-## Critical path and risks
+## Remaining work and limitations
 
-25 December update. The public Studio uses `49a55d2`. The earlier distribution remains available for CLI and evidence evaluation. Review the [owner checklist](release/submission.md#owner-checklist) and repeat the signed checks on any code change. At 09:00 UTC on 25 December, 107 hours remain until the published deadline. The original schedule follows.
-
-- 24–25 December. Prove real authorization and lock compatible versions. Testnet resets or archived code can invalidate deployment references. Preflight every run. A generic auth failure is insufficient.
-- 25–26 December. Establish schemas and both execution paths. Keep a narrow scope if local Soroban builds are costly. Windows had about 15 GB available at inspection. Monitor the backing disk when building under Ubuntu.
-- 26–27 December. Exercise the controlled mismatch, regression gate, report, CLI, CI and Studio in order. Reduce optional scenarios before compromising required evidence. Freeze features on 27 December if feasible.
-- 28 December. Replay from a clean clone, review security, accessibility and public artifacts. Record real examples before ledger history expires. Allow time for the owner to submit.
-- The owner authorized the read-only Studio deployment. Entrant details stay private. Registry publication is deferred. Submission remains an owner action. Use the supplied Git origin for feature branches only.
+- Open the public demo and source from the signed-in submission preview. The owner reviews the entry and retains the DoraHacks receipt. Registration alone does not submit the BUIDL.
+- Recheck [confirmed transactions](../README.md#testnet) while Testnet history is available. Report digests establish internal consistency. Simulation and historical state claims remain dependent on the recorded evidence.
+- The CLI is distributed as source and a local package. npm publication and broader account support are deferred.
+- Keep customer research separate from implementation evidence. The [market validation plan](research/market-validation.md) has no confirmed customer interviews or purchase commitments.

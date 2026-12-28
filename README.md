@@ -4,9 +4,23 @@
 
 [Open PermitLab Studio](https://permitlab.jovialbaton3.chatgpt.site/) · [Compare the spending limits](https://permitlab.jovialbaton3.chatgpt.site/#compare) · [View the recorded Testnet run](https://permitlab.jovialbaton3.chatgpt.site/#run)
 
-PermitLab helps Stellar wallet developers test what a restricted signer can do. Declare the intended behavior, inspect a compatible account, run signed payments on an isolated fixture and check the results before releasing a change.
+A payment bot has a **5 XLM budget**. It spends 2 XLM, then asks for **3.0000001 XLM**. Should a wallet update ship if it approves both payments?
 
-A 5 XLM spending limit leaves 3 XLM after a payment of 2. What happens if the next payment is **3.0000001 XLM**? The included regression demonstrates a controlled misconfiguration. A fixture with a 6 XLM limit allowed the second payment. The corrected 5 XLM fixture rejected it with spending-policy error 3221. The same [PermitSpec](examples/payment-account/permit.yaml) drives both runs.
+PermitLab helps Stellar wallet developers catch unexpected approvals before release. Write the expected decisions in a [PermitSpec](examples/payment-account/permit.yaml) file. The CLI runs signed payments on an isolated smart account and checks the decisions, balances and cumulative spending. A failed check can block a release in GitHub Actions.
+
+## 60-second walkthrough
+
+These steps replay real recordings. You can follow along without installing software or connecting a wallet.
+
+1. On the [PermitLab homepage](https://permitlab.jovialbaton3.chatgpt.site/), select **Try 6 XLM limit**. The receipt shows **FAIL**. The local wallet allowed the bot to exceed the 5 XLM budget by one stroop, the smallest unit of XLM.
+2. Select **Open recorded run** and expand `over-by-one`. Compare the expected denial with the actual approval. Spending increased from 2 to 5.0000001 XLM.
+3. Select **Compare runs**. The change from 5 to 6 XLM introduced a failure (exit 2). Select **Swap runs** to review the correction (exit 0). Both runs used the same specification.
+
+[Check the separate Testnet recording](https://permitlab.jovialbaton3.chatgpt.site/#run). The 2 XLM payment confirmed on the ledger. The account denied the next request in signed, enforced simulation with policy error 3221. That request was never submitted.
+
+### Why test a second payment?
+
+The first payment succeeds under both limits. A developer reviewing a successful transfer could miss the extra spending power. PermitLab keeps the intended budget independent of the wallet configuration and tests the first amount above the remaining allowance. A teammate can inspect the resulting report in Studio or recheck it with the CLI. See the [comparison with existing testing tools](docs/research/competitors.md) and [current coverage](docs/execution.md).
 
 ## How to run
 
@@ -29,7 +43,7 @@ See the [installable CLI and SDK guide](docs/cli-packaging.md) for a standalone 
 
 ### Open Studio
 
-Run `pnpm studio` and open [the local preview](http://127.0.0.1:4173/). Choose **Open recorded run** for the actual Testnet capture. In **Compare**, review the regression and select **Swap runs** to see the correction. Edit a specification in the browser, run it locally with the CLI and import the exported report. **Inspector** can query a public Testnet account. Files stay in the tab and signing stays outside Studio.
+Run `pnpm studio` and open [the local preview](http://127.0.0.1:4173/). **Open recorded run** follows the receipt you selected. **Inspector** can query a public Testnet account. Files stay in the tab and signing stays outside Studio.
 
 [Studio guide and troubleshooting](docs/studio.md) · [Recorded regression](docs/release/screens/regression.png) · [Mobile view](docs/release/screens/mobile.png)
 
@@ -57,6 +71,8 @@ node apps/cli/index.ts test examples/payment-account/permit.yaml --fixture-limit
 ```
 
 The last command intentionally fails the second assertion. Output filenames must be new. For Windows with Ubuntu-24.04, provide `--runner wsl:/mnt/c/your/path/permit-lab/runners/soroban-local/target/debug/permitlab-local` to the test command, replacing the example path. Pass that path as the positional argument to `pnpm.cmd test:local` in PowerShell.
+
+To try your own sequence, open **PermitSpec** in Studio, edit the steps, choose **Validate spec** and download the draft to the repository root as `permit.yaml`. Run `node apps/cli/index.ts test permit.yaml --out review.json` with the runner built above. Open **Test run** → **Import report** and choose `review.json`. Editing a draft leaves earlier reports unchanged.
 
 ### Testnet
 
@@ -93,7 +109,7 @@ flowchart LR
 
 Run `pnpm check` for lint, strict type checks, unit and integration tests, build and offline proof checks. The signed Rust gate is separate. See [validation notes](docs/release/validation.md), [development status](docs/status.md), [competition compliance](docs/research/hackathon-rules.md) and [market validation](docs/research/market-validation.md).
 
-The project owner set the scope and requirements and directed design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed results. PermitLab uses the [MIT license](LICENSE). See [dependency versions and licenses](docs/research/dependency-compatibility.md) and [contract sources](contracts/test-fixtures/README.md).
+The project owner set the scope and requirements and directed design review. OpenAI Codex agents researched the Stellar integration, wrote substantial portions of the implementation and documentation, ran tests and reviewed the results. The landing page uses OpenAI-generated artwork for the receipt printer. PermitLab uses the [MIT license](LICENSE). See [dependency versions and licenses](docs/research/dependency-compatibility.md) and [contract sources](contracts/test-fixtures/README.md).
 
 Run `pnpm test:browser` for the Playwright suite. [GitHub Actions](docs/ci.md) runs the browser job and a separate signed local release check. A new behavioral failure exits 2. Missing or incompatible coverage also blocks the release. The checks target direct payments by the restricted signer within one spending window. Other account implementations, arbitrary calls, expiration, key rotation and replay are outside the supported scope.
 

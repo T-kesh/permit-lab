@@ -1,10 +1,24 @@
 # Market validation and commercial roadmap
 
-2026-12-24 · Phase 0 · Research and hypotheses only
+Research reviewed 24 December 2026. Adoption hypotheses updated 28 December 2026.
 
-## Who might adopt this first?
+## The first user and the decision
 
-Start with engineers maintaining a Stellar wallet or automated payment account that has a restricted signer. A concrete decision comes up when a new rule, policy build or SDK changes how that signer can spend. Can the reviewer reproduce the allowed payment, identify why the next one was denied, and compare the same scenario across releases?
+Consider a wallet engineer reviewing a change to a payment bot’s spending policy. The product owner expects a 5 XLM budget per window. A 2 XLM payment succeeds with either a 5 or 6 XLM limit. The engineer needs a repeatable way to show whether the bot can spend the extra XLM before approving the change.
+
+The [walkthrough](../../README.md#60-second-walkthrough) isolates this decision. The developer commits the [expected outcomes](../../examples/payment-account/permit.yaml) separately from the deployed configuration. After the 2 XLM payment, the next request is one stroop over the remaining budget. The reviewer can see which limit admitted it, check the resulting balances and repeat the comparison from two reports without a signing key.
+
+### Where it fits in an existing workflow
+
+| Existing practice | What a reviewer can add with PermitLab |
+| --- | --- |
+| Use a wallet SDK or a rule tool such as Policywright to define or inspect the spending policy. | Keep the intended decisions in version control. A mistakenly raised limit leaves the expected denial intact. |
+| Use Soroban Rust tests, snapshots or a fuzzer to exercise the contract. | Run a named sequence of signed requests against a supported account and share the expected outcomes, observed policy decisions and spending changes in one report. |
+| Maintain a custom integration test and review its logs in a pull request. | Run the [CLI comparison](../ci.md) against a baseline in GitHub Actions, then review the same evidence in Studio. A failure blocks the check and a missing result stays visible. |
+
+The strongest alternative is a team's existing Rust suite plus a signed integration script. If it already gives a second reviewer the same evidence quickly, adopting another tool may add little. The pilot should test that directly. This release covers one OpenZeppelin account implementation, direct payments from a restricted signer and one spending window. Teams requiring other account types or operations would need additional adapter work.
+
+## What the research supports
 
 The [source register](market-sources.md) documents the following signals.
 
@@ -25,9 +39,9 @@ No interviews, customers, willingness-to-pay observations or adoption data have 
 
 1. After owner approval, recruit six practitioners across at least three independent teams. Include two wallet engineers, two payment engineers and two reviewers. Record role and toolchain with consent. Never request keys, production data or private repositories.
 2. Ask for the last actual permission change. Who reviewed it? How did they test successive transfers? What convinced them a rejection came from the expected policy? What evidence survived the release? Capture the current workflow before showing PermitLab.
-3. After the feasibility gate and CLI installation checks pass, compare the team's usual workflow against PermitLab on the same public fixtures. Alternate which tool participants see first. Include a loose limit, a corrected limit and an infrastructure error. Have a second reviewer interpret a saved report without the original operator.
+3. Compare the team's usual workflow against PermitLab on the same public fixtures. Alternate which tool participants see first. Include a loose limit, a corrected limit and an infrastructure error. Have a second reviewer interpret a saved report without the original operator.
 4. Measure setup time, time to a correct decision, mistaken approvals, inconclusive cases correctly recognized, repeats needed and help requested. Record withdrawals and unsuccessful installs. Log tool versions, scenario identifiers, anonymous participant IDs and reasons for failures. Never collect signing material.
-5. Proposed decision thresholds for the first six sessions are four unaided correct classifications within 15 minutes, zero mistaken approvals of an outage and two independent teams willing to run a second review on their own fixtures. These are targets for deciding what to build next, not estimates of market size. Pause release claims on any false approval. If participants see little advantage over snapshots, test a smaller CI reporter before investing in hosting.
+5. Proposed decision thresholds for the first six sessions are four unaided correct classifications within 15 minutes, zero mistaken approvals of an outage and two independent teams willing to run a second review on their own fixtures. These targets guide product decisions. Pause release claims on any false approval. If participants see little advantage over snapshots, test a smaller CI reporter before investing in hosting.
 
 ### Outreach draft for owner review
 
@@ -39,9 +53,9 @@ No outreach has been sent.
 
 | Stage | Product and architecture | Decision before investing |
 | --- | --- | --- |
-| Hackathon | Target a local, inspectable core with versioned specifications and reports, one account implementation, isolated Testnet fixtures, CLI, Studio and CI. | Demonstrate a genuine decision change and have a reviewer reproduce it from a clean installation. |
-| First pilots | Keep local execution and independent verification open source under an owner-approved license. Test paid integration support for an additional account adapter. | Obtain repeated usage and ask a budget holder what they would fund, how they buy and what approval is needed. |
+| Hackathon | The MIT-licensed release includes versioned specifications and reports, one account implementation, isolated Testnet fixtures, CLI, Studio and CI. | Demonstrate a genuine decision change and have a reviewer reproduce it from a clean installation. |
+| First pilots | Keep local execution and verification open source. Test paid integration support for an additional account adapter. | Obtain repeated usage and ask a budget holder what they would fund, how they buy and what approval is needed. |
 | Team service | Explore opt-in storage of redacted reports, history, release policies and webhooks. Retain signing locally. Consume the same versioned artifacts through an ingestion API. | Validate a recurring review burden, data retention constraints and a paid pilot before building hosted infrastructure. |
 | Broader operations | Consider dedicated support, organization controls, reporting and separately authorized monitoring. Each new adapter needs conformance fixtures and explicit version support. | Require evidence of renewal demand, sustainable support costs and independent security review. |
 
-Timing depends on verified functionality and customer discovery. Funding research, including any Stellar Community Fund opportunity, follows the core technical gates. No funding, affiliation or sponsorship is assumed.
+Timing depends on verified functionality and customer discovery. The [Stellar Community Fund review](community-fund.md) covers a possible future funding route. No funding, affiliation or sponsorship is assumed.
