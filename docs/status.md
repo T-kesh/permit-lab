@@ -13,10 +13,11 @@ Updated 29 December 2026. The working product covers signed payments by a restri
 | 6 - Generation | Verified | Boundary and replay tests passed. Seed 42 verified on host. |
 | 7 - Comparison | Verified | Same spec on raised and corrected caps produced a regression (2) and resolution (0). [Hosted tests](https://github.com/T-kesh/permit-lab/actions/runs/51671655969) passed for the engine. |
 | 8 - Evidence | Verified | [Evidence](evidence.md) round trips, 26 tests, four real captures. Checksums cannot authenticate a producer. |
-| 9 - CLI and SDK | Verified locally | [Offline tarball installation](cli-packaging.md), TypeScript SDK consumer, demo and environment diagnostics. |
+| 9 - CLI and SDK | Verified | [GitHub Release](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0), [offline installation](cli-packaging.md), TypeScript SDK, fresh-cache demo and diagnostics. |
 | 10 - CI | Verified | [Signed push gate](https://github.com/T-kesh/permit-lab/actions/runs/51758079626), raised and corrected caps and evidence upload. PR-only base selection has no live PR exercise. |
-| 11 · Studio | Verified locally | [Browser workflow](studio.md), 39 tests including the walkthrough, in-browser draft checks, the CLI handoff, import and export, and reflow at seven widths. |
-| 12 · Release | In progress | [Candidate report](release/report.md), [review](release/security-review.md), clean install, packaged CLI replay and [submission kit](release/submission.md). Owner review of the entry and final submission remain. |
+| 11 · Studio | Verified | [Browser workflow](studio.md), 39 tests including the walkthrough, in-browser draft checks, the CLI handoff, import and export, and reflow at seven widths. |
+| 12 · Release | Verified on GitHub | [Release report](release/report.md), [review](release/security-review.md), [hosted checks](https://github.com/T-kesh/permit-lab/actions/runs/52630282172) and [submission kit](release/submission.md). Owner review of the entry and final submission remain. |
+| npm registry | Blocked | The publish dry run passed. Publishing requires npm sign-in and confirmation of the package name and scope. Use the GitHub release for installation. |
 | Public Studio | Verified | The [read-only demo](https://permitlab.jovialbaton3.chatgpt.site/) supports anonymous access. See the dated [validation log](release/validation.md) for the build and live checks. |
 | Hosted monitoring and billing | Deferred | Validate demand first |
 

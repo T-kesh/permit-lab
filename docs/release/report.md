@@ -1,4 +1,4 @@
-# PermitLab 0.1.0 release candidate
+# PermitLab 0.1.0 release report
 
 Updated 29 December 2026. The [Studio](https://permitlab.jovialbaton3.chatgpt.site/) walkthrough connects a confirmed Testnet payment and a simulated denial to two controlled local runs. [Try the example](../../README.md#60-second-walkthrough) or inspect the [release checks](validation.md).
 

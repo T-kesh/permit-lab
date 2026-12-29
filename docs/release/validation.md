@@ -1,5 +1,13 @@
 # Validation log
 
+## Published version 0.1.0 on 29 December 2026
+
+The [release](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) points to [c14855c](https://github.com/T-kesh/permit-lab/tree/c14855c59b03a411919d0ed61defe22f1af3b4a2). Both [hosted jobs](https://github.com/T-kesh/permit-lab/actions/runs/52630282172) passed. All four files downloaded anonymously with matching SHA-256 digests. The [checksum manifest](https://github.com/T-kesh/permit-lab/releases/download/v0.1.0/SHA256SUMS.txt) lists the CLI archive, runner archive and runner checksum file.
+
+With an empty directory and fresh npm cache, the [one-command demo](../cli-packaging.md#run-the-demo) reproduced regression exit 2 and correction exit 0. Doctor identified the release commit. A clean installation with the extracted WSL binary produced fresh signed controls at both the default 5 XLM and custom 4.25 XLM budgets. From an anonymous checkout of the tag, the packaged CLI verified the Testnet report and confirmed transaction references. The historical simulation and reported snapshots remain independently unverified.
+
+The [integration site](https://permitlab.jovialbaton3.chatgpt.site/) served version 7 over HTTPS. Signed-out Chrome verified the walkthrough on a 320 × 568 screen, changed the account limit in the editor, checked both replay outcomes, switched command templates, imported and verified a report, and read the live policy at ledger 6512173. The checked scripts, styles, font, mark and artwork matched the build. The host added one Cloudflare challenge script to the HTML. No payments were submitted.
+
 ## CLI and Studio distribution checks on 29 December 2026
 
 Lint, strict types, build, 171 workspace tests and 25 proof checks passed. Chrome passed all 39 tests, including the mobile walkthrough, seven widths, fixture selection and both command templates. Changing the expected decision in Studio still produced a failure when the recorded payment exceeded the intended limit. A new payment amount produced no replay verdict. The stored report stayed unchanged.
@@ -12,7 +20,7 @@ The packaged CLI and TypeScript SDK passed a clean offline installation. A fresh
 
 The [GitHub Actions workflow](https://github.com/T-kesh/permit-lab/actions/runs/52345759050) passed both jobs at [7e46c00](https://github.com/T-kesh/permit-lab/tree/7e46c00421cd8276dff54041216625b25ac78af0). A fresh anonymous clone installed both locked dependency sets, replayed the correction with exit 0 and rebuilt all 18 Studio assets byte for byte. A network request failed during the reference check. The retry matched the confirmed transactions. The offline package installation, strict SDK consumer, and extracted CLI comparisons passed with exit codes 2, 0 and 3 for regression, correction and a repeated file.
 
-[Public Studio](https://permitlab.jovialbaton3.chatgpt.site/) version 6 serves that build. The publish call timed out and the saved version’s deployment status subsequently confirmed success. A signed-out Chrome session exercised the receipt, walkthrough, report selection, duplicate warning, comparison reversal and mobile import. The Inspector read the live policy at ledger 6491189. The reviewed script, stylesheet, font and image bytes matched the local build. The hosting provider injected its challenge script into the returned HTML.
+[Public Studio](https://permitlab.jovialbaton3.chatgpt.site/) version 6 served that build. The publish call timed out and the saved version’s deployment status subsequently confirmed success. A signed-out Chrome session exercised the receipt, walkthrough, report selection, duplicate warning, comparison reversal and mobile import. The Inspector read the live policy at ledger 6491189. The reviewed script, stylesheet, font and image bytes matched the local build. The hosting provider injected its challenge script into the returned HTML.
 
 ## 28 December 2026
 

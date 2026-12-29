@@ -34,12 +34,20 @@ I am the solo entrant and directed the product scope, requirements and design re
 ## Links for judges
 
 - [60-second walkthrough](../../README.md#60-second-walkthrough) · [Interactive example](https://permitlab.jovialbaton3.chatgpt.site/#demo) · [Side-by-side comparison](https://permitlab.jovialbaton3.chatgpt.site/#compare)
-- [Repository](https://github.com/T-kesh/permit-lab) · [Setup and architecture diagram](../../README.md) · [Example PermitSpec](../../examples/payment-account/permit.yaml) · [Build and install the CLI](../cli-packaging.md)
+- [Repository](https://github.com/T-kesh/permit-lab) · [Setup and architecture diagram](../../README.md) · [Example PermitSpec](../../examples/payment-account/permit.yaml) · [CLI and runner downloads](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) · [Installation](../cli-packaging.md) · [Passing CI run](https://github.com/T-kesh/permit-lab/actions/runs/52630282172)
 - [Testnet fixture and reproduction](../architecture/authorization-proof.md). Account `CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65` uses the [pinned spending policy and verifier](../research/stellar-capabilities.md).
 - [Deployment](https://stellar.expert/explorer/testnet/tx/99362dbfaf56641835f9a332a143417c53904c16f161428c71d4796758f067a1) · [Rule installation](https://stellar.expert/explorer/testnet/tx/29f36f72c5c09100d009dac5b18f3148ba1c8d43a2d6cf6a52dcbcdca78def14) · [2 XLM payment at ledger 6424476](https://stellar.expert/explorer/testnet/tx/a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c)
 - [Original experiment](../../scripts/deploy-testnet/experiment-CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65.json) · [Testnet report](../../examples/regression-demo/testnet.json) · [Evidence checks](../evidence.md) · [CI and baseline provenance](../ci.md)
 
 ## Rehearsal
+
+For an immediate check, open [PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec) and switch **Test account limit** from 5 to 6 XLM. The recorded second payment violates the unchanged spending rule. For a terminal replay with Node 24.12 or later within Node 24, run this in an empty folder. Use `npx.cmd` in Windows PowerShell.
+
+```sh
+npx --yes https://github.com/T-kesh/permit-lab/releases/download/v0.1.0/permitlab-cli-0.1.0.tgz demo
+```
+
+### From source
 
 Install both sets of dependencies using the [README](../../README.md#how-to-run). From the repository root, start Studio with `pnpm studio` and open [the local app](http://127.0.0.1:4173/). Use a second terminal for the commands below. Check [validation notes](validation.md) for the tested revisions and the [security notes](../security/threat-model.md) for trust assumptions.
 
@@ -80,7 +88,7 @@ Use the same sequence for a live walkthrough or for captions. Times are approxim
 
 - [x] Register on DoraHacks and review the [eligibility checklist](../research/hackathon-rules.md), originality, licensing and asset permissions privately.
 - [ ] Check the [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) and countdown again before submitting. Resolve any changes to eligibility or submission terms.
-- [x] Confirm anonymous access to [the tested release](https://github.com/T-kesh/permit-lab/tree/7e46c00421cd8276dff54041216625b25ac78af0). Its clean installation, recorded comparison, reference check and Studio build passed.
+- [x] Confirm anonymous access to [v0.1.0](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0). Its downloads, package installation, recorded comparison, signed local checks and Studio build passed.
 - [ ] Include the working Testnet contract ID or transaction references and reproducible run instructions or a live link. The event makes a demo video optional.
 - [ ] Submit the BUIDL on DoraHacks before close. Retain the receipt and commit reference. Only the owner submits.
 
