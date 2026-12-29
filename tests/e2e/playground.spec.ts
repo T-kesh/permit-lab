@@ -1,0 +1,88 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { parseSpec } from "../../packages/spec/index.ts";
+
+test("the playground previews expected decisions without claiming a signed result", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/playground", (route) => {
+    requests++;
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Try playground" }).click();
+  const slip = page.locator("#trial-result");
+  await expect(slip).toContainText("Not run");
+  await expect(slip.locator(".stamp")).toHaveCount(0);
+  await expect(slip.locator("tbody tr td:nth-child(2)")).toHaveText(["allow", "deny"]);
+  await page.locator("#trial-cap").fill("4");
+  await expect(slip.locator("tbody tr td:nth-child(2)")).toHaveText(["allow", "deny"]);
+  await page.locator("#trial-budget").fill("5.5");
+  await expect(slip.locator("tbody tr td:nth-child(2)")).toHaveText(["allow", "allow"]);
+  await page.locator("#trial-add").click();
+  await page.locator("#trial-payment-3").fill("5");
+  await page.locator("#trial-run").click();
+  await expect(page.locator("#trial-message")).toContainText("10 XLM");
+  await expect(page.locator("#trial-message")).toBeFocused();
+  await expect(page.locator("#trial-message")).toBeInViewport();
+  await expect(page.locator("#trial-local")).toBeHidden();
+  await page.getByRole("button", { name: "Remove payment 3" }).click();
+  await expect(slip).toContainText("Not run");
+  await page.getByRole("navigation").getByText("Guide").click();
+  await page.getByRole("link", { name: "Open playground" }).click();
+  await expect(page.locator("#trial-budget")).toHaveValue("5.5");
+  await expect(page.locator("#trial-cap")).toHaveValue("4");
+  await page.locator("#trial-local summary").click();
+  await expect(page.locator("#trial-cli")).toContainText("--fixture-limit 40000000");
+  await page.locator("#trial-reset").click();
+  await expect(page.locator("#trial-budget")).toHaveValue("5");
+  await expect(page.locator("#trial-cap")).toHaveValue("6");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(requests).toBe(0);
+});
+
+test("an unavailable runner provides the generated rule and command without a verdict", async ({
+  page,
+}) => {
+  await page.route("**/api/playground", (route) => route.fulfill({ status: 405, body: "" }));
+  await page.goto("/#playground");
+  const request = page.waitForRequest("**/api/playground");
+  await page.locator("#trial-find").click();
+  expect((await request).postDataJSON()).toEqual({
+    budget: "5",
+    cap: "6",
+    amounts: ["2.5", "2.5", "0.0000001"],
+  });
+  await expect(page.locator("#trial-fallback")).toBeVisible();
+  await expect(page.locator("#trial-cli")).toContainText("--fixture-limit 60000000");
+  await expect(page.locator("#trial-export, #trial-receipt, .stamp")).toHaveCount(0);
+  const pending = page.waitForEvent("download");
+  await page.locator("#trial-yaml").click();
+  const file = await pending;
+  const spec = parseSpec(await readFile(await file.path(), "utf8"));
+  expect(spec.limit).toBe("50000000");
+  expect(spec.steps.map((s) => s.expected)).toEqual(["allow", "allow", "deny"]);
+  await page.locator("#trial-cap").fill("5");
+  await expect(page.locator("#trial-fallback")).toBeHidden();
+  await expect(page.locator("#trial-run")).toBeEnabled();
+});
+
+test("a busy runner can be retried and a rejected response cannot create a receipt", async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route("**/api/playground", (route) => {
+    attempts++;
+    return route.fulfill(attempts === 1 ? { status: 429, body: "" } : { status: 200, json: {} });
+  });
+  await page.goto("/#playground");
+  const run = page.locator("#trial-run");
+  await run.click();
+  await expect(page.locator("#trial-message")).toContainText("busy");
+  await run.click();
+  await expect(page.locator("#trial-message")).toContainText("did not verify");
+  await expect(page.locator("#trial-export, #trial-receipt, #trial-fix, .stamp")).toHaveCount(0);
+  await expect(run).toBeEnabled();
+});

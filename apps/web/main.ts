@@ -7,6 +7,7 @@ import { evaluate, plan } from "../../packages/engine/index.ts";
 import { type Report, verifyReport } from "../../packages/evidence/index.ts";
 import { compare } from "../../packages/reporting/index.ts";
 import { canonical, digest, parseSpec, type Spec } from "../../packages/spec/index.ts";
+import { mountPlayground, playgroundPage } from "./playground.ts";
 import { glyph, reportBarcode } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
@@ -29,6 +30,7 @@ const nav = {
   compare: "Compare",
   evidence: "Evidence",
   guide: "Guide",
+  playground: "Playground",
 };
 const paths = [
   "M3 5h18M3 12h18M3 19h18M7 3v4m10 3v4M9 17v4",
@@ -41,6 +43,8 @@ const paths = [
 const icon = (i: number) =>
   `<svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i]}"/></svg>`;
 const reports: Report[] = [];
+const fresh = new Set<Report>();
+let trialNumber = 0;
 const names = ["Recorded Testnet", "Corrected cap", "Raised cap", "Seed 42"];
 let selected = 0,
   base = 1,
@@ -74,8 +78,10 @@ const file = (id: string, label: string, accept = ".json") =>
   `<label class="file">${glyph("upload")}${label}<input type="file" id="${id}" accept="${accept}"></label>`;
 const pair = (key: string, value: unknown) =>
   `<div class="pair"><dt>${esc(key)}</dt><dd>${mono(value)}</dd></div>`;
+const reportSource = (index: number) =>
+  fresh.has(get(index)) ? "Playground" : index > 3 ? "Imported" : "Recorded";
 const runSource = (r: Report) =>
-  `${selected > 3 ? "Imported report" : "Recorded example"} · ${r.environment === "local" ? "Local Soroban (test asset in XLM units)" : "Stellar Testnet"} · ${new Date(r.capturedAt).toISOString().slice(0, 10)} UTC`;
+  `${reportSource(selected)} ${selected > 3 ? "report" : "example"} · ${r.environment === "local" ? "Local Soroban (test asset in XLM units)" : "Stellar Testnet"} · ${new Date(r.capturedAt).toISOString().slice(0, 10)} UTC`;
 let previewIndex = 0;
 const prettyMode = (mode?: string) =>
   ({
@@ -164,7 +170,7 @@ function landing() {
   const frame = replay();
   return `<div class="home"><header><div class="wrap">${brand}
  <nav><a href="#demo">Example</a><a href="#workflow">How it works</a><a href="#guide">Documentation</a><a href="${repo}">GitHub</a></nav>
- <a class="button ink" href="#run">Open Studio</a></div></header>
+ <div class="home-tools"><a class="button guide-link" href="#run">Open Studio</a><a class="button ink" href="#playground">${glyph("lab")}Try playground</a></div></div></header>
  <main>
  <section class="intro">
  <div class="wrap"><div class="pitch">
@@ -196,7 +202,7 @@ function landing() {
  <div id="output" aria-live="polite">${previewBody()}</div></section>
  <section id="workflow" class="workflow wrap" aria-labelledby="how"><div><h2 id="how" tabindex="-1">How PermitLab works<span>.</span></h2>
  <p>A wallet update can quietly give a bot more spending power than its owner intended. A normal payment still works. Testing the first amount the wallet should refuse exposes the mistake.</p>
- <p>Explore the recordings without connecting a wallet, or run your own tests from the command line.</p>
+ <p>Explore the recordings without connecting a wallet. For a new payment sequence, <a href="#playground">open the playground</a> or use the CLI.</p>
  <a class="button ink" href="#guide">${glyph("book")}Read the setup guide</a></div>
  <ol class="next-steps">
  <li>${icon(1)}<div><h3><a href="#spec">Write the spending rule</a></h3><p>Set the limit in YAML or JSON and list the payments you expect the account to allow or deny.</p></div></li>
@@ -393,7 +399,7 @@ function comparePage() {
  <div class="compare-caps">${[base, candidate]
    .map(
      (index, i) =>
-       `<div><strong>${i === 0 ? "Baseline" : "Candidate"} · ${money(get(index).fixtureLimit)} XLM</strong><p class="small">${index > 3 ? "Imported" : "Recorded"} · ${esc(get(index).environment)} · ${esc(get(index).capturedAt)}</p>${
+       `<div><strong>${i === 0 ? "Baseline" : "Candidate"} · ${money(get(index).fixtureLimit)} XLM</strong><p class="small">${reportSource(index)} · ${esc(get(index).environment)} · ${esc(get(index).capturedAt)}</p>${
          diff.compatible
            ? `<div class="change-list">${get(index)
                .results.map(
@@ -428,7 +434,7 @@ function specPage() {
  <div class="actions">${btn("validate", "Validate spec", true)}${file("spec-file", "Import spec", ".yaml,.yml,.json")}${btn("export", "Download spec")}</div>${status}
  <div class="editor-grid"><label><span class="pane-heading">${glyph("file")}permit.yaml</span><textarea id="spec-editor" spellcheck="false" autocomplete="off">${esc(draft)}</textarea></label>
  <div id="preview"></div></div>
- <p>Studio can check your rule against saved payments. For fresh payments, the CLI keeps signing keys on your machine. First time? Follow the <a href="#guide">local testing guide</a>.</p>
+ <p>Studio can check your rule against saved payments. For fresh payments, use the <a href="#playground">playground</a> for simple spending limits or run your full draft with the CLI. First time? Follow the <a href="#guide">local testing guide</a>.</p>
  <section id="draft-run" hidden>
  <h2>Check this draft in Studio</h2>
  <p>Switch between the 5 and 6 XLM test accounts to check the same rule against two recorded runs. Your draft stays in this tab.</p>
@@ -474,6 +480,7 @@ function guide() {
   const cli = "node apps/cli/index.ts";
   const demo = "examples/regression-demo";
   return `<h2>How do I test my wallet?</h2>
+ <div class="guide-playground"><p><strong>Try a signed payment test</strong>Set a budget and see how an isolated Soroban account handles your payments. No wallet connection needed.</p><a class="button primary" href="#playground">${glyph("lab")}Open playground</a></div>
  <div class="guide-paths">
  <div><a href="#inspect">Inspect my Testnet account ↗</a><p>Enter a public OpenZeppelin 0.8.0 contract address. Review the signers, spending limit and window. This is a read-only check.</p></div>
  <div><a href="#spec">Test my spending rule ↗</a><p>Describe what your signer should be allowed to spend. Use the CLI to run signed payments against an isolated test account. Your own wallet is untouched.</p></div></div>
@@ -691,7 +698,7 @@ function events() {
             "This report does not match the validated draft and local test account limit. Check the selected limit or use Test run to open an unrelated report.";
           return;
         }
-        if (reports.length >= 24) throw Error();
+        if (reports.length - fresh.size >= 24) throw Error();
         selected = reports.push(report) - 1;
         names.push(`Imported · ${report.hash.slice(0, 10)}`);
         filter = "all";
@@ -747,7 +754,36 @@ function events() {
     }
   });
 }
+// A verified file import and a run made in this tab have different provenance,
+// even if the imported file was exported from the playground.
+function selectTrial(report: Report, before?: Report) {
+  if (!fresh.has(report)) {
+    // Retire only a playground run. The selectors are reassigned below
+    // from report identities because removing an item shifts array indices.
+    if (fresh.size >= 20) {
+      for (const old of fresh) {
+        if (old === before) continue;
+        const index = reports.indexOf(old);
+        reports.splice(index, 1);
+        names.splice(index, 1);
+        fresh.delete(old);
+        break;
+      }
+    }
+    fresh.add(report);
+    reports.push(report);
+    trialNumber++;
+    names.push(`Playground ${trialNumber} · ${money(report.fixtureLimit)} XLM`);
+  }
+  selected = reports.indexOf(report);
+  filter = "all";
+  base = before ? reports.indexOf(before) : -1;
+  candidate = selected;
+}
+let disposePlayground: (() => void) | undefined;
 function render() {
+  disposePlayground?.();
+  disposePlayground = undefined;
   generation++;
   view = location.hash.slice(1);
   if (!Object.hasOwn(nav, view)) {
@@ -765,20 +801,25 @@ function render() {
     compare: comparePage,
     evidence: evidencePage,
     guide,
+    playground: playgroundPage,
   };
   document.title = `${nav[route]} · PermitLab`;
   root.innerHTML = `<div class="shell"><button id="skip">Skip to results</button><aside>${brand}<div class="nav-label">Workspace</div>
- <nav>${Object.entries(nav)
+ <nav><a class="play-link" href="#playground" ${view === "playground" ? 'aria-current="page"' : ""}>${glyph("lab", 19)}Playground</a>${Object.entries(
+   nav,
+ )
+   .filter(([id]) => id !== "playground")
    .map(
      ([id, text], i) =>
        `<a href="#${id}" ${id === view ? 'aria-current="page"' : ""}>${icon(i)}${text}</a>`,
    )
    .join("")}</nav>
  <a href="${repo}" class="source">GitHub ↗</a></aside>
- <main><div class="flex bar"><div class="crumb">${glyph("lab", 18)} Payment account <span>/</span> <b>${nav[route]}</b></div><span class="small">${glyph("network", 15)} Read-only Studio</span></div>
+ <main><div class="flex bar"><div class="crumb">${glyph("lab", 18)} Payment account <span>/</span> <b>${nav[route]}</b></div><span class="small">${glyph("network", 15)} No wallet connected</span></div>
  <article><h1 tabindex="-1">${nav[route]}</h1>${pages[route]()}</article></main></div>`;
   on("skip", () => root.querySelector("h1")?.focus());
-  events();
+  if (view === "playground") disposePlayground = mountPlayground(selectTrial, money);
+  else events();
 }
 try {
   for (const data of [recorded, fixed, raised, seeded])
