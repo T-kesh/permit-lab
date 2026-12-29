@@ -64,7 +64,7 @@ const spec: Spec = parseSpec(readFileSync("permit.yaml", "utf8"));
 console.log(plan(spec, "local"));
 ```
 
-Local execution needs a separately built trusted Soroban runner. Supply its absolute path using `--runner`. The JS package contains no platform-specific executable. Live writes require explicit Testnet opt-in outside CI. Use `npm uninstall @permitlab/cli` to remove the package. Files you created remain in your working directory.
+Fresh local execution needs a trusted Soroban runner. Download the Ubuntu 24.04 x64 build or compile from source, then supply its absolute path using `--runner`. The JS package contains no platform-specific executable. Live writes require explicit Testnet opt-in outside CI. Use `npm uninstall @permitlab/cli` to remove the package. Files you created remain in your working directory.
 
 ### Public API
 
