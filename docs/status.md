@@ -1,6 +1,6 @@
 # Development status
 
-Updated 28 December 2026. The working product covers signed payments by a restricted signer in one spending window. See the [release checks](release/validation.md) for test scope and the [entry checklist](release/submission.md#owner-checklist) for outstanding owner actions.
+Updated 29 December 2026. The working product covers signed payments by a restricted signer in one spending window. See the [release checks](release/validation.md) for test scope and the [entry checklist](release/submission.md#owner-checklist) for outstanding owner actions.
 
 | Phase | State | Evidence or next gate |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Updated 28 December 2026. The working product covers signed payments by a restri
 
 ## Remaining work and limitations
 
-- Open the public demo and source from the signed-in submission preview. The owner reviews the entry and retains the DoraHacks receipt. Registration alone does not submit the BUIDL.
+- Open the public demo and source from the signed-in submission preview. The [extended deadline](research/hackathon-rules.md#clock-and-ownership) is 1 January 2027 at 18:00 WAT. The owner reviews the entry and retains the DoraHacks receipt. Registration alone does not submit the BUIDL.
 - Recheck [confirmed transactions](../README.md#testnet) while Testnet history is available. Report digests establish internal consistency. Simulation and historical state claims remain dependent on the recorded evidence.
 - The CLI is distributed as source and a local package. npm publication and broader account support are deferred.
 - Keep customer research separate from implementation evidence. The [market validation plan](research/market-validation.md) has no confirmed customer interviews or purchase commitments.

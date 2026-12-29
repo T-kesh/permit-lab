@@ -1,5 +1,11 @@
 # Validation log
 
+## Release verification through 29 December 2026
+
+The [GitHub Actions workflow](https://github.com/T-kesh/permit-lab/actions/runs/52345759050) passed both jobs at [7e46c00](https://github.com/T-kesh/permit-lab/tree/7e46c00421cd8276dff54041216625b25ac78af0). A fresh anonymous clone installed both locked dependency sets, replayed the correction with exit 0 and rebuilt all 18 Studio assets byte for byte. A network request failed during the reference check. The retry matched the confirmed transactions. The offline package installation, strict SDK consumer, and extracted CLI comparisons passed with exit codes 2, 0 and 3 for regression, correction and a repeated file.
+
+[Public Studio](https://permitlab.jovialbaton3.chatgpt.site/) version 6 serves that build. The publish call timed out and the saved version’s deployment status subsequently confirmed success. A signed-out Chrome session exercised the receipt, walkthrough, report selection, duplicate warning, comparison reversal and mobile import. The Inspector read the live policy at ledger 6491189. The reviewed script, stylesheet, font and image bytes matched the local build. The hosting provider injected its challenge script into the returned HTML.
+
 ## 28 December 2026
 
 The release pass ran lint, strict type checks, build, 166 workspace tests and 25 proof checks. All passed with no skipped tests. A fresh signed run through the WSL Soroban host observed the 6 XLM regression (exit 2), the corrected 5 XLM limit (exit 0, policy error 3221) and all four seed 42 boundary cases. The CLI also rejected both a repeated report and a reformatted copy with exit 3.
@@ -8,7 +14,9 @@ Four new browser cases first reproduced the wrong selection or missing duplicate
 
 The read-only Testnet reference check matched all five confirmed transactions. It cannot independently confirm the historical simulation, snapshot or producer. No new Testnet transactions were submitted during this pass.
 
-24 December 2026, UTC. Codex-assisted work on the supplied repository. The implementation and the independent checks use the same underlying Stellar and OpenZeppelin dependencies. These are engineering checks, not an external audit.
+## Original validation on 24 December 2026
+
+Codex-assisted work on the supplied repository. The implementation and the independent checks use the same underlying Stellar and OpenZeppelin dependencies. These are engineering checks, not an external audit.
 
 | Gate | What ran | Outcome and recovery |
 | --- | --- | --- |

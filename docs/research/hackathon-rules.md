@@ -1,10 +1,10 @@
 # Full Orbit compliance checklist
 
-Checked 24 December 2026 against [Official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) updated 9 December and [Details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). See the [source register](source-register.md) for confidence and timing evidence. Recheck both pages immediately before entry. Changes apply when posted (§12).
+Checked 24 December 2026 and rechecked 29 December 2026 against [Official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) updated 9 December and [Details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). See the [source register](source-register.md) for confidence and timing evidence. Recheck both pages immediately before entry. Changes apply when posted (§12).
 
 ## Clock and ownership
 
-The submission window runs from 14 December to **29 December 2026 at 20:00 UTC (21:00 WAT)**. The DoraHacks countdown controls. At 20:48 UTC on 24 December about 119 hours remained. Aim to have the owner submit on 28 December, leaving 29 December for contingency. Late entries are ineligible. Judges use the repository at close and score only work performed during the submission period (§§2, 4).
+Submissions opened on 14 December 2026. The [event page](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) and [Official Rules §2](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) show an extended deadline of **1 January 2027 at 17:00 UTC (18:00 WAT)**. The DoraHacks countdown controls. Late entries are ineligible. Judges use the repository at close and score only work performed during the submission period (§§2, 4).
 
 The Stellar Hacks team organizes the event on behalf of sponsor Stellar Development Foundation. DoraHacks hosts it. Entry is free. Registration and BUIDL submission on DoraHacks are owner actions. Registration elsewhere does not establish entry (§§1, 4).
 

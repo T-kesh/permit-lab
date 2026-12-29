@@ -1,6 +1,6 @@
 # PermitLab · Full Orbit submission kit
 
-Owner review draft, 28 December 2026. The [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) controls. The 28 December check showed a **29 December 2026, 20:00 UTC (21:00 WAT)** deadline. Verify the countdown on the entry page. Only the owner submits.
+Owner review draft, 29 December 2026. DoraHacks extended submissions to **1 January 2027 at 17:00 UTC (18:00 WAT)**. Check the [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) before entering. Only the owner submits.
 
 ## Suggested form fields
 
@@ -80,7 +80,7 @@ Use the same sequence for a live walkthrough or for captions. Times are approxim
 
 - [x] Register on DoraHacks and review the [eligibility checklist](../research/hackathon-rules.md), originality, licensing and asset permissions privately.
 - [ ] Check the [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) and countdown again before submitting. Resolve any changes to eligibility or submission terms.
-- [ ] Confirm public, signed-out access to the complete source and README at the intended revision. Check that the default branch or submission link opens the correct code. Verify the setup, one-command demo, nonsecret configuration and limitation disclosures from a fresh clone.
+- [x] Confirm anonymous access to [the tested release](https://github.com/T-kesh/permit-lab/tree/7e46c00421cd8276dff54041216625b25ac78af0). Its clean installation, recorded comparison, reference check and Studio build passed.
 - [ ] Include the working Testnet contract ID or transaction references and reproducible run instructions or a live link. The event makes a demo video optional.
 - [ ] Submit the BUIDL on DoraHacks before close. Retain the receipt and commit reference. Only the owner submits.
 

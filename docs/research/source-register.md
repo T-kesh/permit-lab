@@ -2,11 +2,11 @@
 
 ## Competition
 
-Reviewed 24 December 2026 UTC. High confidence indicates event rules, first-party metadata or published terms. Medium confidence indicates corroboration or a limited inference. The signed-in submission form, private communications and entrants' eligibility have not been checked.
+Reviewed 24 December 2026 UTC. Rechecked the rules and schedule on 29 December. High confidence indicates event rules, first-party metadata or published terms. Medium confidence indicates corroboration or a limited inference. The entrant reviews private information and the signed-in submission form.
 
 | Source | Evidence | Confidence |
 | --- | --- | --- |
-| [DoraHacks Official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), revised 9 Dec 2026 | §§1–5 identify roles, entry, eligibility and judging. §§6–11 cover awards, screening, publicity and conduct. §§12–15 cover changes, risk, precedence and contacts. Event metadata includes `timelineEnd=1798574400`, matching `endDate=2026-12-29T20:00:00.000Z`. | High |
+| [DoraHacks Official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules), revised 9 Dec 2026 | §§1–5 identify roles, entry, eligibility and judging. §§6–11 cover awards, screening, publicity and conduct. §§12–15 cover changes, risk, precedence and contacts. DoraHacks reports `isExtended=true`, `timelineEnd=1798822800` and `endDate=2027-01-01T17:00:00.000Z`. The rules text now gives 1 January 2027 as the close. | High |
 | [Event Details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), embedded event data served with Rules | Public source and README, verifiable Stellar references, judge instructions, optional video and weights. The overall event starts 10 Dec. Submissions open 14 Dec under §2. The 14 Dec boundary in the page data is 16:00 UTC (`timelinePreRegister=1797264000`). | High for dates and requirements, medium for opening hour |
 | [Event Resources](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/resources), embedded event data served with Rules | Lists AI development assistance including Stellar Skills and Raven. No determination about a particular entrant's authorship model. | High for resource listing, unresolved for fully automated authorship |
 | [SDF terms](https://stellar.org/terms-of-service), effective 21 Oct 2026 | Service eligibility and review responsibilities when using SDF AI tools. The event has a stricter age requirement than the general service threshold. | High |
