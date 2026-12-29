@@ -71,14 +71,18 @@ const policy = [
   "form-action 'none'",
 ].join("; ");
 
+export const studioHeaders = {
+  "Content-Security-Policy": policy,
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Cache-Control": "no-store",
+};
+
 // Serve only the bytes produced by this build. URLs never become filesystem paths.
-export function studioHandler(files) {
+export function studioHandler(files, listenPort = port) {
   return (request, response) => {
-    response.setHeader("Content-Security-Policy", policy);
-    response.setHeader("X-Content-Type-Options", "nosniff");
-    response.setHeader("Referrer-Policy", "no-referrer");
-    response.setHeader("Cache-Control", "no-store");
-    if (request.headers.host !== `${host}:${port}`) {
+    for (const [name, value] of Object.entries(studioHeaders)) response.setHeader(name, value);
+    if (request.headers.host !== `${host}:${listenPort}`) {
       return response.writeHead(403).end();
     }
     if (request.method !== "GET" && request.method !== "HEAD") {

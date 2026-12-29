@@ -47,12 +47,31 @@ const output = z.strictObject({
     .max(64),
 });
 
-function invoke(bin: string, args: string[], input: string, cwd: string, timeout: number) {
+function invoke(
+  bin: string,
+  args: string[],
+  input: string,
+  cwd: string,
+  timeout: number,
+  isolated = false,
+) {
   return new Promise<string>((accept, reject) => {
     const p = execFile(
       bin,
       args,
-      { cwd, timeout, windowsHide: true, maxBuffer: 262144, encoding: "utf8" },
+      {
+        cwd,
+        timeout,
+        windowsHide: true,
+        maxBuffer: isolated ? 32768 : 262144,
+        encoding: "utf8",
+        ...(isolated
+          ? {
+              killSignal: "SIGKILL" as const,
+              env: process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {},
+            }
+          : {}),
+      },
       (error, stdout, stderr) => {
         if (!error) return accept(stdout);
         // Retain transaction IDs for reconciliation, never dump SDK diagnostics or process arguments.
@@ -115,6 +134,16 @@ export function localAdapter(
   limit: string,
   runner = repositoryRunner(import.meta.url),
 ): ExecutionAdapter {
+  return hostAdapter(limit, runner, false);
+}
+
+// The Playground passes a fixed deployment path. Its child gets no application
+// secrets, a smaller output budget and a hard deadline. No shell is involved.
+export function playgroundAdapter(limit: string, runner: string): ExecutionAdapter {
+  return hostAdapter(limit, runner, true);
+}
+
+function hostAdapter(limit: string, runner: string, isolated: boolean): ExecutionAdapter {
   if (!integer.safeParse(limit).success || limit === "0")
     throw new Error("Invalid local fixture cap");
   const wsl = runner.startsWith("wsl:/");
@@ -131,7 +160,8 @@ export function localAdapter(
         wsl ? ["-d", "Ubuntu-24.04", "--exec", path] : [],
         input,
         process.cwd(),
-        120000,
+        isolated ? (wsl ? 14000 : 6000) : 120000,
+        isolated,
       );
       const run = output.parse(JSON.parse(raw));
       if (

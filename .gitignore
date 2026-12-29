@@ -9,6 +9,7 @@ node_modules/
 .soroban/
 .secrets/
 .scratch/
+.vercel/
 target/
 .next/
 coverage/
