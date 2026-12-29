@@ -427,6 +427,138 @@ test("offline checks keep Testnet confirmation separate from local report integr
   await expect(page.locator(".tx")).toHaveCount(0);
 });
 
+test("mobile visitors can start the guided replay immediately", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  const start = action(page, "Walk me through it");
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await start.click();
+  await expect(action(page, "Raise the limit")).toBeFocused();
+  await expect(page.locator("#step-note")).toContainText("denied");
+  await action(page, "Raise the limit").click();
+  await action(page, "Restore the limit").click();
+  await expect(page.locator("#step-note")).toContainText("test rule unchanged");
+});
+test("the wallet guide distinguishes inspection and execution and orders both CLI comparisons", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await link(page, "Test my wallet").click();
+  await expect(page.locator(".guide-paths")).toContainText("read-only");
+  await expect(page.locator(".guide-paths")).toContainText("isolated test account");
+  await expect(page.locator("article")).toContainText("permitlab demo");
+  const commands = await page.locator(".snippet pre").allTextContents();
+  expect(commands[0]).toMatch(
+    /^npx --yes https:\/\/github.com\/T-kesh\/permit-lab\/releases\/download\/v0.1.0\/permitlab-cli-0.1.0.tgz demo$/,
+  );
+  expect(commands.filter((c) => c.includes(" diff "))).toEqual([
+    "node apps/cli/index.ts diff examples/regression-demo/corrected.json examples/regression-demo/raised.json",
+    "node apps/cli/index.ts diff examples/regression-demo/raised.json examples/regression-demo/corrected.json",
+  ]);
+  await page.locator('.guide-paths a[href="#inspect"]').click();
+  await expect(page.locator("article")).toContainText("never signs a transaction");
+});
+test("the payment verdict explains both the expected denial and policy fix", async ({ page }) => {
+  await page.goto("/#run");
+  await expect(page.locator(".run-advice")).toContainText(
+    "balances and spending total stayed unchanged",
+  );
+  await page.selectOption("#selected", "2");
+  await expect(page.locator(".repair")).toContainText("Restore its limit to 5 XLM");
+  await link(page, "Compare runs").click();
+  await expect(page.locator(".repair")).toContainText("would hide the failure");
+  await action(page, "Swap runs").click();
+  await expect(page.locator(".repair")).toHaveCount(0);
+});
+test("an edited draft leaves the test cap independent and disables stale handoff commands", async ({
+  page,
+}) => {
+  await page.goto("/#spec");
+  const editor = page.locator("#spec-editor");
+  const original = await editor.inputValue();
+  const panel = page.locator("#draft-run");
+  await expect(panel).toBeVisible();
+  await editor.fill(original.replace('limit: "5"', 'limit: "4.75"'));
+  await expect(panel).toBeHidden();
+  await action(page, "Validate spec").click();
+  await expect(page.locator("#cap-note")).toContainText("4.75 XLM limit");
+  await expect(page.locator("#fixture-cap")).toHaveValue("50000000");
+  await page.selectOption("#fixture-cap", "47500000");
+  await expect(panel.locator("pre")).toHaveText(
+    "node apps/cli/index.ts test permit.yaml --fixture-limit 47500000 --out run-47500000.json",
+  );
+  await editor.fill(original.replace("local: true", "local: false"));
+  await action(page, "Validate spec").click();
+  await expect(page.locator("#preview")).toContainText("disables");
+  await expect(panel).toBeHidden();
+});
+test("Studio evaluates edited rules against matching observations without replacing saved results", async ({
+  page,
+}) => {
+  await page.goto("/#spec");
+  const replay = page.locator("#draft-replay");
+  const editor = page.locator("#spec-editor");
+  const original = await editor.inputValue();
+  await expect(replay).toContainText("2 of 2 passed");
+  await page.selectOption("#fixture-cap", "60000000");
+  await expect(replay).toContainText("1 of 2 passed");
+  await expect(replay).toContainText("Expected deny · Recorded allow");
+  await editor.fill(original.replace("expected: deny", "expected: allow"));
+  await expect(replay).toBeHidden();
+  await action(page, "Validate spec").click();
+  await expect(replay).toContainText("Expected allow · Recorded deny");
+  await page.selectOption("#fixture-cap", "60000000");
+  await expect(replay).toContainText("exceeded the declared cumulative limit");
+  await editor.fill(original.replace('amount: "2"', 'amount: "1"'));
+  await action(page, "Validate spec").click();
+  await expect(replay).toContainText("No matching recording");
+  await expect(replay.locator(".verdict")).toHaveCount(0);
+  await page.goto("/#run");
+  await page.selectOption("#selected", "1");
+  await expect(page.locator(".stats")).toContainText("2 of 2 passed");
+});
+
+test("the draft accepts only a matching local report and opens the imported payment results", async ({
+  page,
+}) => {
+  await page.goto("/#spec");
+  await page.selectOption("#fixture-cap", "60000000");
+  const upload = page.locator("#report-file");
+  await upload.setInputFiles(fixture("corrected.json"));
+  await expect(page.locator("#draft-note")).toContainText("does not match");
+  await upload.setInputFiles(fixture("raised.json"));
+  await expect(page.locator("#selected")).toHaveValue("4");
+  await expect(page.locator(".stats")).toContainText("1 of 2 passed");
+});
+
+test("the packaged CLI template requires an explicit trusted runner and preserves the test limit", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 730 });
+  await page.goto("/#spec");
+  const panel = page.locator("#draft-run");
+  await expect(panel).toBeVisible();
+  await expect(page.locator("#cli-mode")).toHaveValue("source");
+  await page.selectOption("#fixture-cap", "60000000");
+  await page.selectOption("#cli-mode", "package");
+  await expect(panel.locator("pre")).toHaveText(
+    "npm exec --offline -- permitlab test permit.yaml --runner /absolute/path/to/permitlab-local --fixture-limit 60000000 --out run-60000000.json",
+  );
+  await expect(page.locator("#package-setup")).toBeVisible();
+  await expect(page.locator("#package-setup")).toContainText("wsl:/home/dev/");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.selectOption("#cli-mode", "source");
+  await expect(panel.locator("pre")).toHaveText(
+    "node apps/cli/index.ts test permit.yaml --fixture-limit 60000000 --out run-60000000.json",
+  );
+  await expect(page.locator("#package-setup")).toBeHidden();
+  await link(page, "local testing guide").click();
+  await expect(link(page, "v0.1.0 runner setup")).toHaveAttribute(
+    "href",
+    "https://github.com/T-kesh/permit-lab/tree/v0.1.0/runners/soroban-local",
+  );
+});
+
 const views = [
   ["PermitSpec", "spec"],
   ["Inspector", "inspect"],

@@ -13,9 +13,9 @@ Updated 29 December 2026. The working product covers signed payments by a restri
 | 6 - Generation | Verified | Boundary and replay tests passed. Seed 42 verified on host. |
 | 7 - Comparison | Verified | Same spec on raised and corrected caps produced a regression (2) and resolution (0). [Hosted tests](https://github.com/T-kesh/permit-lab/actions/runs/51671655969) passed for the engine. |
 | 8 - Evidence | Verified | [Evidence](evidence.md) round trips, 26 tests, four real captures. Checksums cannot authenticate a producer. |
-| 9 - CLI and SDK | Verified | [Offline tarball install](cli-packaging.md), strict TypeScript consumer and CLI tests passed. Registry publication is outside this release. |
+| 9 - CLI and SDK | Verified locally | [Offline tarball installation](cli-packaging.md), TypeScript SDK consumer, demo and environment diagnostics. |
 | 10 - CI | Verified | [Signed push gate](https://github.com/T-kesh/permit-lab/actions/runs/51758079626), raised and corrected caps and evidence upload. PR-only base selection has no live PR exercise. |
-| 11 · Studio | Verified locally | [Browser workflow](studio.md), 32 tests including report selection, the walkthrough, duplicate detection, import and export, and reflow at seven widths. |
+| 11 · Studio | Verified locally | [Browser workflow](studio.md), 39 tests including the walkthrough, in-browser draft checks, the CLI handoff, import and export, and reflow at seven widths. |
 | 12 · Release | In progress | [Candidate report](release/report.md), [review](release/security-review.md), clean install, packaged CLI replay and [submission kit](release/submission.md). Owner review of the entry and final submission remain. |
 | Public Studio | Verified | The [read-only demo](https://permitlab.jovialbaton3.chatgpt.site/) supports anonymous access. See the dated [validation log](release/validation.md) for the build and live checks. |
 | Hosted monitoring and billing | Deferred | Validate demand first |
@@ -24,5 +24,5 @@ Updated 29 December 2026. The working product covers signed payments by a restri
 
 - Open the public demo and source from the signed-in submission preview. The [extended deadline](research/hackathon-rules.md#clock-and-ownership) is 1 January 2027 at 18:00 WAT. The owner reviews the entry and retains the DoraHacks receipt. Registration alone does not submit the BUIDL.
 - Recheck [confirmed transactions](../README.md#testnet) while Testnet history is available. Report digests establish internal consistency. Simulation and historical state claims remain dependent on the recorded evidence.
-- The CLI is distributed as source and a local package. npm publication and broader account support are deferred.
+- For the packaged demo use the [release instructions](cli-packaging.md). Fresh signed tests need a separate runner. Broader account support is deferred.
 - Keep customer research separate from implementation evidence. The [market validation plan](research/market-validation.md) has no confirmed customer interviews or purchase commitments.

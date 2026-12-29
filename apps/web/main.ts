@@ -3,14 +3,15 @@ import fixed from "../../examples/regression-demo/corrected.json";
 import raised from "../../examples/regression-demo/raised.json";
 import seeded from "../../examples/regression-demo/seed-42.json";
 import recorded from "../../examples/regression-demo/testnet.json";
-import { plan } from "../../packages/engine/index.ts";
+import { evaluate, plan } from "../../packages/engine/index.ts";
 import { type Report, verifyReport } from "../../packages/evidence/index.ts";
 import { compare } from "../../packages/reporting/index.ts";
-import { digest, parseSpec } from "../../packages/spec/index.ts";
+import { canonical, digest, parseSpec, type Spec } from "../../packages/spec/index.ts";
 import { glyph, reportBarcode } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
 const repo = "https://github.com/T-kesh/permit-lab";
+const runnerSetup = `${repo}/tree/v0.1.0/runners/soroban-local`;
 const esc = (s: unknown) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -149,7 +150,7 @@ function replay() {
     excess > 0n
       ? allowed
         ? `Test failed. The bot spent ${spent} XLM, one stroop over budget.`
-        : `Only ${remaining} XLM left. The wallet correctly blocked the extra stroop.`
+        : `Only ${remaining} XLM left. The wallet denied the payment as expected, so the test passes.`
       : `${spent} XLM spent. The bot has ${remaining} XLM left to spend.`;
   return {
     source: r.environment === "local" ? "Local replay" : "Testnet replay",
@@ -168,8 +169,9 @@ function landing() {
  <section class="intro">
  <div class="wrap"><div class="pitch">
  <h1>Test the limits<br><em>of your wallet.</em></h1>
- <p>A payment can succeed and still break your rules. PermitLab helps Stellar wallet developers test spending limits with signed payments and spot unexpected approvals.</p>
- <div class="actions"><a id="recorded" class="button ink" href="#run">${glyph("play", 18)}Open recorded run</a><button class="button guide-link" id="switch-limit" aria-controls="receipt decision">${frame.switchLabel}</button></div>
+ <p>PermitLab helps Stellar wallet developers test spending limits. See what happens when a bot tries to spend one stroop too much.</p>
+ <div class="actions"><button class="button ink" id="launch-tour" aria-controls="walkthrough">${glyph("play", 18)}Walk me through it</button><button class="button guide-link" id="switch-limit" aria-controls="receipt decision">${frame.switchLabel}</button></div>
+ <div class="entry-links"><a id="recorded" href="#run">Open recorded run</a><a href="#guide">Test my wallet</a></div>
  </div></div>
  <div class="printer">
    <img width="1254" height="1254" alt="" fetchpriority="high" src="./printer.webp">
@@ -227,7 +229,7 @@ function landingEvents() {
     {
       run: 0,
       title: "Check the original rule",
-      note: "The first 2 XLM payment confirmed on Testnet. A signed simulation blocked the next request. That denial is a pass.",
+      note: "The first 2 XLM payment confirmed on Testnet. We expected the next request to be denied. A signed simulation blocked it, so the test passes.",
       next: "Raise the limit",
     },
     {
@@ -239,7 +241,7 @@ function landingEvents() {
     {
       run: 1,
       title: "Confirm the correction",
-      note: "Back at 5 XLM, the local wallet blocks the second payment. Compare both local runs, then swap them to see the fix.",
+      note: "We restored the local wallet’s spending policy to 5 XLM and kept the test rule unchanged. Compare the two runs, then swap them to see the fix.",
       next: "",
     },
   ];
@@ -268,6 +270,10 @@ function landingEvents() {
     if (step) (next.hidden ? finish : next).focus({ preventScroll: true });
   }
   on("next-step", () => updateTour(position + 1));
+  on("launch-tour", () => {
+    updateTour(-1);
+    updateTour(0);
+  });
   on("stop-tour", () => {
     updateTour(-1);
     next.focus();
@@ -309,6 +315,7 @@ function runPage() {
  <div><span>Expected cap</span><strong>${money(r.spec.limit)} <small>XLM</small></strong></div>
  <div><span>Test account limit</span><strong${exceeded ? ' class="failure"' : ""}>${money(r.fixtureLimit)} <small>XLM</small></strong></div>
  </div>
+ ${runAdvice(r)}
  <div class="section-heading"><h2>Payment sequence</h2><label>Filter<select id="filter">${["all", "PASS", "FAIL", "INCONCLUSIVE", "UNSUPPORTED", "ERROR"].map((v) => `<option ${v === filter ? "selected" : ""} value="${v}">${v === "all" ? "All results" : v}</option>`).join("")}</select></label></div>
  <div class="grid-head"><span>Scenario</span><span>Amount</span><span>Expected</span><span>Observed</span><span>Result</span></div>
  <div class="rows">${
@@ -344,6 +351,21 @@ function runPage() {
  <div class="panel-foot"><span>Expand a payment to check balances.</span><a href="#evidence">Review evidence</a></div></section>
  <div class="actions"><a class="button primary" href="#compare">Compare runs</a><a href="#guide">Reproduce with the CLI</a></div>`;
 }
+function runAdvice(report: Report) {
+  const approvedOverBudget = report.results.some(
+    (i) =>
+      i.verdict === "FAIL" &&
+      i.observation?.observed === "allow" &&
+      BigInt(i.observation.after.spent) > BigInt(report.spec.limit),
+  );
+  if (approvedOverBudget && BigInt(report.fixtureLimit) > BigInt(report.spec.limit)) {
+    return `<p class="run-advice repair"><b>Fix the spending policy.</b> The test account allows ${money(report.fixtureLimit)} XLM. Restore its limit to ${money(report.spec.limit)} XLM and rerun the same PermitSpec. Raising the expected budget would hide the failure. <a href="#guide">See how to rerun</a></p>`;
+  }
+  if (report.results.some((i) => i.verdict === "PASS" && i.expected === "deny")) {
+    return '<p class="run-advice"><b>Why does a denial pass?</b> The test expected the wallet to block that payment. It did, and the balances and spending total stayed unchanged.</p>';
+  }
+  return "";
+}
 // Only suggest another report when the engine can compare it. A saved
 // copy of the candidate has the same digest, even under a different name.
 function compareSelected() {
@@ -355,7 +377,7 @@ function compareSelected() {
 }
 
 function comparePage() {
-  const controls = `<p>Compare the same payment sequence before and after a change. Import other reports from <a href="#run">Test run</a>.</p>
+  const controls = `<p>The baseline comes first. The candidate is the run under review. Swap runs to reverse the comparison. Import other reports from <a href="#run">Test run</a>.</p>
  <div class="actions context">${field("baseline", "Baseline", base)}${field("candidate", "Candidate", candidate)}${btn("compare", "Compare runs", true)}${btn("swap", "Swap runs")}</div>`;
   if (base < 0 || candidate < 0) {
     return `${controls}<section id="comparison"><h2>Choose a ${base < 0 ? "baseline" : "candidate"}</h2><p>Select another compatible run or <a href="#run">import a second report</a>. Match the specification, seed and execution environment.</p></section>${status}`;
@@ -367,6 +389,7 @@ function comparePage() {
   return `${controls}
  <section id="comparison"><h2>${!diff.compatible ? "Incompatible runs" : diff.exitCode === 2 ? "Candidate failed a required check" : "All candidate checks passed"}</h2>
  ${diff.compatible ? `<p class="comparison-summary">${diff.exitCode === 2 ? "Block this release. A required payment check failed." : diff.changes.some((c) => c.kind === "resolved") ? "The candidate fixed the failing payment check. Both runs used the same rules." : "The candidate met every expectation in this sequence."}</p>` : ""}
+ ${diff.compatible && diff.exitCode === 2 ? runAdvice(get(candidate)) : ""}
  <div class="compare-caps">${[base, candidate]
    .map(
      (index, i) =>
@@ -396,45 +419,79 @@ function evidencePage() {
  ${r.run.steps.map((o) => (o.hash ? `<a class="tx" href="https://stellar.expert/explorer/testnet/tx/${o.hash}">View Testnet transaction ↗ ${mono(o.hash)}</a>` : "")).join("")}
  ${r.environment === "testnet" ? "<p>The denial was simulated. Use the CLI to check confirmed transactions separately. The explorer link shares the transaction hash with Stellar Expert.</p>" : ""}`;
 }
+function snippet(label: string, cmd: string) {
+  return `<section class="snippet"><div class="flex"><strong>${esc(label)}</strong><button data-copy>Copy command</button></div><pre>${esc(cmd)}</pre></section>`;
+}
+
 function specPage() {
-  return `<p>Set the payment amounts and expected decisions in YAML or JSON. Quote XLM amounts. Changes stay in this tab. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
+  return `<p>Define the rule you expect the wallet to enforce. Quote XLM amounts in YAML or JSON. Your draft stays in this tab and never changes the test account or a saved report. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
  <div class="actions">${btn("validate", "Validate spec", true)}${file("spec-file", "Import spec", ".yaml,.yml,.json")}${btn("export", "Download spec")}</div>${status}
  <div class="editor-grid"><label><span class="pane-heading">${glyph("file")}permit.yaml</span><textarea id="spec-editor" spellcheck="false" autocomplete="off">${esc(draft)}</textarea></label>
  <div id="preview"></div></div>
- <p>To run this draft, download <code>permit.yaml</code> into the repository root and follow the <a href="#guide">local testing guide</a>. Editing the draft leaves earlier reports unchanged.</p>`;
+ <p>Studio can check your rule against saved payments. For fresh payments, the CLI keeps signing keys on your machine. First time? Follow the <a href="#guide">local testing guide</a>.</p>
+ <section id="draft-run" hidden>
+ <h2>Check this draft in Studio</h2>
+ <p>Switch between the 5 and 6 XLM test accounts to check the same rule against two recorded runs. Your draft stays in this tab.</p>
+ <div class="fixture-options draft-controls">
+   <label>Test account limit<select id="fixture-cap"></select></label>
+   <span id="cap-note"></span>
+ </div>
+ <div id="draft-replay" role="status" aria-atomic="true"></div>
+ <h2>Run fresh signed payments</h2>
+ <div class="fixture-options draft-controls"><label>CLI setup<select id="cli-mode"><option value="source">Source checkout</option><option value="package">Installed npm package</option></select></label></div>
+ <p id="source-setup">Save <code>permit.yaml</code> in the repository root and build the local runner. Run the command from that directory.</p>
+ <p id="package-setup" hidden>Save <code>permit.yaml</code> in your project with the <a href="${repo}/blob/v0.1.0/docs/cli-packaging.md">CLI package installed</a>. Replace the example path with the absolute path to your trusted <a href="${runnerSetup}">v0.1.0 runner</a>. For Windows with Ubuntu-24.04, use <code>npm.cmd</code> and a path such as <code>wsl:/home/dev/permitlab-local-0.1.0-linux-x64/permitlab-local</code>.</p>
+ ${snippet("Run the downloaded draft", "")}
+ <div class="fixture-options">${file("report-file", "Import test result")}<span id="report-note"></span></div>
+ <p id="draft-note" role="status"></p>
+ </section>`;
+}
+// Only the assertions may differ. Never use a recording for a different request sequence.
+function draftReplay(spec: Spec, cap: string) {
+  const inputs = ({ limit: _limit, steps, ...rest }: Spec) =>
+    canonical({ ...rest, steps: steps.map(({ expected: _expected, ...request }) => request) });
+  const recording = [get(1), get(2)].find(
+    (report) =>
+      report.environment === "local" &&
+      report.fixtureLimit === cap &&
+      inputs(report.spec) === inputs(spec),
+  );
+  if (!recording)
+    return "<p>No matching recording for these payments, settings and account limit. Run the draft below and import its result.</p>";
+  const results = evaluate(spec, recording.run, "local");
+  const passed = results.filter((r) => r.verdict === "PASS").length;
+  return `<p><b>${passed} of ${results.length} passed</b> · Recorded local payments. No new signatures or changes to the original report.</p>
+  ${results.map((result, i) => `<div class="draft-result">${pill(result.verdict)}<div><b>${money(spec.steps[i].amount)} XLM</b> · Expected ${result.expected} · Recorded ${esc(recording.run.steps[i].observed)}<p>${esc(result.reason)}</p></div></div>`).join("")}`;
 }
 function inspector() {
   const r = get(selected);
-  return `<p>Check rules 0 and 1 on a compatible account. Inspection sends the public address to Stellar Testnet RPC. It never signs a transaction.</p>
+  return `<p>Paste your OpenZeppelin 0.8.0 smart account’s public Testnet contract address to read rules 0 and 1. Inspector sends it to Stellar Testnet RPC. It never signs a transaction. For payment tests, <a href="#spec">model the policy on an isolated account</a>.</p>
  <label>Contract address<input id="account" value="${r.environment === "testnet" ? r.run.identity.account : get(0).run.identity.account}" autocomplete="off"></label>
  <div class="actions">${btn("inspect", "Inspect account", true)}</div>${status}
  <div id="inspection"><h2>Recorded Testnet account</h2><p>24 December 2026 · Example from the signed experiment</p><dl>${pair("Account", get(0).run.identity.account)}${pair("Admin", get(0).run.identity.admin)}${pair("Spender", get(0).run.identity.spender)}${pair("Policy", get(0).run.identity.policy)}${pair("Limit", `${money(get(0).fixtureLimit)} XLM`)}${pair("Window", `${get(0).spec.windowLedgers} ledgers`)}</dl></div>`;
 }
 function guide() {
-  return `<p>PermitLab Studio reads reports and checks specifications locally. For signed tests, use the CLI on your own machine.</p>
- <h2>Quickstart</h2><p>Clone <a href="${repo}">the repository ↗</a> and open its root directory. Tested with Node 24.22.1, npm 11.19.1 and pnpm 12.21.0.</p>
- ${[
-   [
-     "Install the workspace",
-     "pnpm install --frozen-lockfile --ignore-scripts\nnpm ci --prefix scripts/deploy-testnet --ignore-scripts --no-audit --no-fund",
-   ],
-   [
-     "Validate expectations",
-     "node apps/cli/index.ts validate examples/payment-account/permit.yaml",
-   ],
-   [
-     "Replay the comparison",
-     "node apps/cli/index.ts diff examples/regression-demo/raised.json examples/regression-demo/corrected.json",
-   ],
-   ["Verify a saved report", "node apps/cli/index.ts verify examples/regression-demo/testnet.json"],
- ]
-   .map(
-     ([label, cmd]) =>
-       `<section class="snippet"><div class="flex"><strong>${label}</strong><button data-copy>Copy command</button></div><pre>${esc(cmd)}</pre></section>`,
-   )
-   .join("")}
- <h2>Run your own checks</h2><p><a href="${repo}/tree/HEAD/runners/soroban-local">Build the local runner ↗</a>. On Windows, follow the <a href="${repo}#signed-local-execution">WSL instructions</a>. Download your validated <a href="#spec">PermitSpec</a> as <code>permit.yaml</code> in the repository root.</p>
- <section class="snippet"><div class="flex"><strong>Run the downloaded draft</strong><button data-copy>Copy command</button></div><pre>node apps/cli/index.ts test permit.yaml --out run.json</pre></section>
+  const cli = "node apps/cli/index.ts";
+  const demo = "examples/regression-demo";
+  return `<h2>How do I test my wallet?</h2>
+ <div class="guide-paths">
+ <div><a href="#inspect">Inspect my Testnet account ↗</a><p>Enter a public OpenZeppelin 0.8.0 contract address. Review the signers, spending limit and window. This is a read-only check.</p></div>
+ <div><a href="#spec">Test my spending rule ↗</a><p>Describe what your signer should be allowed to spend. Use the CLI to run signed payments against an isolated test account. Your own wallet is untouched.</p></div></div>
+ <p>For a custom wallet implementation, the isolated test exercises the supported OpenZeppelin policy only. Testing another contract’s behavior requires a <a href="${repo}/blob/HEAD/docs/stellar-adapter.md">compatible adapter</a>. Never enter a private key.</p>
+ <h2>Replay the example</h2>
+ <p>Explore the <a href="#demo">guided example</a> in Studio, or replay the saved runs in a terminal with Node 24.12 or newer in the 24 series. If the CLI is installed, use <code>permitlab demo</code>.</p>
+ ${snippet("Run the packaged demo", `npx --yes ${repo}/releases/download/v0.1.0/permitlab-cli-0.1.0.tgz demo`)}
+ <h2>Quickstart from source</h2><p>Clone <a href="${repo}">the repository ↗</a> and open its root directory. Tested with Node 24.22.1, npm 11.19.1 and pnpm 12.21.0.</p>
+ ${snippet("Install the workspace", "pnpm install --frozen-lockfile --ignore-scripts\nnpm ci --prefix scripts/deploy-testnet --ignore-scripts --no-audit --no-fund")}
+ ${snippet("Validate expectations", `${cli} validate examples/payment-account/permit.yaml`)}
+ <p>As in <a href="#compare">Compare</a>, the baseline comes first and the candidate comes second. Run each command separately. Exit 2 is intentional here. It shows the test caught the extra approval.</p>
+ ${snippet("Catch the regression · 5 → 6 XLM · Exit 2", `${cli} diff ${demo}/corrected.json ${demo}/raised.json`)}
+ ${snippet("Confirm the correction · 6 → 5 XLM · Exit 0", `${cli} diff ${demo}/raised.json ${demo}/corrected.json`)}
+ ${snippet("Verify a saved report", `${cli} verify ${demo}/testnet.json`)}
+ <h2>Run your own checks</h2><p>For the packaged CLI, follow the <a href="${runnerSetup}">v0.1.0 runner setup</a>, including checksum and WSL instructions. Choose <b>Installed npm package</b> in <a href="#spec">PermitSpec</a> to generate the command.</p>
+ <p>From source, <a href="${repo}/tree/HEAD/runners/soroban-local">build the local runner</a> and save the validated draft as <code>permit.yaml</code> in the repository root. On Windows, follow the <a href="${repo}#signed-local-execution">WSL instructions</a>.</p>
+ ${snippet("Run the downloaded draft", `${cli} test permit.yaml --out run.json`)}
+ <p>The CLI signs locally so the browser never handles keys. The test account defaults to a 5 XLM limit. To reproduce the failure on the sample, set <code>--fixture-limit 60000000</code> for 6 XLM in stroops. Restore <code>--fixture-limit 50000000</code> to fix it. Keep the intended rule in PermitSpec unchanged.</p>
  <p>Use a new output filename each time. In <a href="#run">Test run</a>, choose <b>Import report</b> and open <code>run.json</code>. Choose <b>Compare runs</b> to see what changed against a compatible baseline.</p>
  <details class="terms"><summary>Payment test glossary</summary><dl>${pair("Stroop", "The smallest unit of XLM, equal to 0.0000001 XLM.")}${pair("Fixture", "An isolated test account with a known starting balance and spending limit.")}${pair("Ledger", "A numbered update to Stellar’s shared record. Spending windows count these updates.")}${pair("Enforced simulation", "A signed authorization check with the actual rules applied. The payment is never submitted.")}</dl></details>
  <p>Read the <a href="${repo}/blob/HEAD/docs/ci.md">GitHub Actions guide</a> for an example of a signed regression check. Only isolated fixtures support execution. Passing checks cover the tested sequence. They cannot guarantee account security.</p>${status}`;
@@ -511,18 +568,66 @@ function events() {
   const copy = async (t: string) => {
     try {
       await navigator.clipboard.writeText(t);
-      feedback("Copied to clipboard.");
+      if (active() && view !== "spec") feedback("Copied to clipboard.");
+      return true;
     } catch {
-      feedback("Copy unavailable. Select the text to copy it.", true);
+      if (active()) feedback("Copy unavailable. Select the text to copy it.", true);
+      return false;
     }
   };
   on("copyhash", () => copy(get(selected).hash));
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]"))
     b.onclick = async () => {
-      await copy(b.parentElement?.nextElementSibling?.textContent ?? "");
-      b.textContent = q("feedback").textContent?.startsWith("Copied") ? "Copied" : "Copy command";
+      const command = b.parentElement?.nextElementSibling?.textContent;
+      if (!command) return;
+      const copied = await copy(command);
+      if (active() && b.parentElement?.nextElementSibling?.textContent === command)
+        b.textContent = copied ? "Copied" : "Copy command";
     };
+  let draftHash = "";
+  const resetDraftRun = () => {
+    draftHash = "";
+    q("draft-run").hidden = true;
+    q("draft-note").textContent = "";
+  };
+  const prepareDraftRun = (hash: string, spec: Spec) => {
+    const expected = spec.limit;
+    draftHash = hash;
+    const limits = new Set(["50000000", "60000000", expected]);
+    const select = q<HTMLSelectElement>("fixture-cap");
+    const mode = q<HTMLSelectElement>("cli-mode");
+    select.replaceChildren(
+      ...Array.from(limits, (amount) => new Option(`${money(amount)} XLM`, amount)),
+    );
+    const refresh = () => {
+      const cap = select.value;
+      if (!limits.has(cap)) return;
+      const filename = `run-${cap}.json`;
+      q("cap-note").textContent =
+        `PermitSpec expects a ${money(expected)} XLM limit. The test account enforces ${money(cap)} XLM.`;
+      q("draft-replay").innerHTML = draftReplay(spec, cap);
+      const command = q("draft-run").querySelector("pre");
+      const copyButton = q("draft-run").querySelector("button");
+      if (!command || !copyButton) return;
+      const packaged = mode.value === "package";
+      q("source-setup").hidden = packaged;
+      q("package-setup").hidden = !packaged;
+      const prefix = packaged
+        ? "npm exec --offline -- permitlab test permit.yaml --runner /absolute/path/to/permitlab-local"
+        : "node apps/cli/index.ts test permit.yaml";
+      command.textContent = `${prefix} --fixture-limit ${cap} --out ${filename}`;
+      copyButton.textContent = "Copy command";
+      q("report-note").textContent =
+        `Choose ${filename} here. Move any previous file with that name before running again.`;
+      q("draft-note").textContent = "";
+    };
+    select.onchange = refresh;
+    mode.onchange = refresh;
+    refresh();
+    q("draft-run").hidden = false;
+  };
   const validate = async () => {
+    resetDraftRun();
     try {
       const snapshot = draft,
         spec = parseSpec(snapshot),
@@ -530,6 +635,7 @@ function events() {
         hash = await digest(spec);
       if (!active() || snapshot !== draft) return;
       feedback(`Valid PermitSpec · ${spec.steps.length} steps`);
+      if (!local.unsupported) prepareDraftRun(hash, spec);
       q("preview").innerHTML =
         `<h2>Local plan</h2>${local.unsupported ? `<p class="wait">${esc(local.unsupported)}</p>` : `<p class="small">${money(spec.limit)} XLM limit · ${spec.windowLedgers.toLocaleString("en-US")} ledgers</p>${spec.steps.map((s) => `<div class="plan-step"><div class="flex"><b>${esc(s.id)}</b><small>Expect ${esc(s.expected)}</small></div><p>${esc(s.actor)} · ${esc(s.action)} ${money(s.amount)} XLM</p></div>`).join("")}`}<p class="small">Spec digest</p>${mono(hash)}`;
     } catch (e) {
@@ -550,6 +656,7 @@ function events() {
   if (view === "spec") {
     q<HTMLTextAreaElement>("spec-editor").oninput = (e) => {
       draft = (e.target as HTMLTextAreaElement).value;
+      resetDraftRun();
       q("preview").textContent = "Validate your draft to see the payment sequence here.";
       feedback("Edited · Validate to preview changes.");
     };
@@ -574,13 +681,32 @@ function events() {
         }
         const report = await verifyReport(text);
         if (!active()) return;
+        if (
+          view === "spec" &&
+          (report.specHash !== draftHash ||
+            report.environment !== "local" ||
+            report.fixtureLimit !== q<HTMLSelectElement>("fixture-cap").value)
+        ) {
+          q("draft-note").textContent =
+            "This report does not match the validated draft and local test account limit. Check the selected limit or use Test run to open an unrelated report.";
+          return;
+        }
         if (reports.length >= 24) throw Error();
         selected = reports.push(report) - 1;
         names.push(`Imported · ${report.hash.slice(0, 10)}`);
         filter = "all";
+        if (view === "spec") {
+          location.hash = "#run";
+          return;
+        }
         render();
         feedback("Report imported. Integrity and verdicts verified offline.");
       } catch (error) {
+        if (active() && view === "spec" && id === "report-file") {
+          q("draft-note").textContent =
+            "Use a verified local PermitLab report up to 256 KiB. You can also open other reports from Test run.";
+          return;
+        }
         if (active())
           feedback(
             id === "spec-file"

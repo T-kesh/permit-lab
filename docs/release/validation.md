@@ -1,5 +1,13 @@
 # Validation log
 
+## CLI and Studio distribution checks on 29 December 2026
+
+Lint, strict types, build, 171 workspace tests and 25 proof checks passed. Chrome passed all 39 tests, including the mobile walkthrough, seven widths, fixture selection and both command templates. Changing the expected decision in Studio still produced a failure when the recorded payment exceeded the intended limit. A new payment amount produced no replay verdict. The stored report stayed unchanged.
+
+The [runner archive](../../runners/soroban-local/README.md) was built with locked dependencies on x86-64 Ubuntu 24.04.5 in WSL. Four release-profile Rust tests passed. After extraction the checksums and executable permissions passed, and the Windows CLI used the extracted runner through WSL. Signed tests covered both account limits, policy code 3221 and the seed 42 boundary sequence. The CLI reported regression and correction with comparison exits 2 and 0. No native Windows or macOS runner was tested.
+
+The packaged CLI and TypeScript SDK passed a clean offline installation. A fresh npm cache and loopback download reproduced the demo and fetched diagnostics. The npm publish dry run inspected the staged package. A dry run does not put a package on the registry.
+
 ## Release verification through 29 December 2026
 
 The [GitHub Actions workflow](https://github.com/T-kesh/permit-lab/actions/runs/52345759050) passed both jobs at [7e46c00](https://github.com/T-kesh/permit-lab/tree/7e46c00421cd8276dff54041216625b25ac78af0). A fresh anonymous clone installed both locked dependency sets, replayed the correction with exit 0 and rebuilt all 18 Studio assets byte for byte. A network request failed during the reference check. The retry matched the confirmed transactions. The offline package installation, strict SDK consumer, and extracted CLI comparisons passed with exit codes 2, 0 and 3 for regression, correction and a repeated file.

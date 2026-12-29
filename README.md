@@ -8,9 +8,21 @@ A payment bot has a **5 XLM budget**. It spends 2 XLM, then asks for **3.0000001
 
 PermitLab helps Stellar wallet developers catch unexpected approvals before release. Write the expected decisions in a [PermitSpec](examples/payment-account/permit.yaml) file. The CLI runs signed payments on an isolated smart account and checks the decisions, balances and cumulative spending. A failed check can block a release in GitHub Actions.
 
+## Try it now
+
+With Node 24.12 or later within Node 24, run the [versioned CLI](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) in an empty directory. In Windows PowerShell, use `npx.cmd`.
+
+```sh
+npx --yes https://github.com/T-kesh/permit-lab/releases/download/v0.1.0/permitlab-cli-0.1.0.tgz demo
+```
+
+The initial download needs a connection. The demo checks two bundled recordings offline. The raised limit causes an unexpected approval (comparison exit 2). Restoring the limit fixes it (exit 0). The demo exits 0 when it verifies both outcomes. You can run it without a wallet, Rust or Testnet funds.
+
+Prefer a browser? [Open PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec) and change **Test account limit** to 6 XLM. Studio applies your rule to the matching recorded payments. Change the budget or expected decisions and validate again. Fresh payment sequences need the [local runner](runners/soroban-local/README.md).
+
 ## 60-second walkthrough
 
-These steps replay real recordings. You can follow along without installing software or connecting a wallet.
+Open the [interactive example](https://permitlab.jovialbaton3.chatgpt.site/#demo) for a guided replay or explore the recordings yourself. A **PASS** means the wallet made the expected decision and the balances agree. Denying a prohibited payment passes the test.
 
 1. On the [PermitLab homepage](https://permitlab.jovialbaton3.chatgpt.site/), select **Try 6 XLM limit**. The receipt shows **FAIL**. The local wallet allowed the bot to exceed the 5 XLM budget by one stroop, the smallest unit of XLM.
 2. Select **Open recorded run** and expand `over-by-one`. Compare the expected denial with the actual approval. Spending increased from 2 to 5.0000001 XLM.
@@ -21,6 +33,12 @@ These steps replay real recordings. You can follow along without installing soft
 ### Why test a second payment?
 
 The first payment succeeds under both limits. A developer reviewing a successful transfer could miss the extra spending power. PermitLab keeps the intended budget independent of the wallet configuration and tests the first amount above the remaining allowance. A teammate can inspect the resulting report in Studio or recheck it with the CLI. See the [comparison with existing testing tools](docs/research/competitors.md) and [current coverage](docs/execution.md).
+
+### Can I test my own wallet?
+
+Use [Inspector](https://permitlab.jovialbaton3.chatgpt.site/#inspect) to read a compatible OpenZeppelin 0.8.0 smart account on Stellar Testnet. Supply only a public contract address. This checks the implementation, signer rules and observed spending data. It cannot exercise the live account.
+
+Write expected actions and a budget in [PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec). The CLI tests them on an isolated account. Keep the intended limit independent of the actual configuration. If an approval violates your rule, correct the account configuration and rerun the same specification. A passing fixture test covers only that fixture and sequence. Arbitrary implementations and Mainnet execution are outside this release.
 
 ## How to run
 
@@ -34,10 +52,17 @@ npm ci --prefix scripts/deploy-testnet --ignore-scripts --no-audit --no-fund
 ### One-command recorded demo
 
 ```sh
+node apps/cli/index.ts demo
+```
+
+Run each comparison separately. The first intentionally fails with exit 2. The second shows the correction and exits 0.
+
+```sh
+node apps/cli/index.ts diff examples/regression-demo/corrected.json examples/regression-demo/raised.json
 node apps/cli/index.ts diff examples/regression-demo/raised.json examples/regression-demo/corrected.json
 ```
 
-This checks two existing evidence files offline, including their checksums and verdicts. Expect a resolved failure for `over-by-one`. Reverse the arguments to see the regression and exit code 2. [Inspect the recorded Testnet report](examples/regression-demo/testnet.json) separately. Local and Testnet observations cannot substitute for one another.
+[Inspect the recorded Testnet report](examples/regression-demo/testnet.json) separately. Local and Testnet observations cannot substitute for one another.
 
 See the [installable CLI and SDK guide](docs/cli-packaging.md) for a standalone tarball and offline installation. Build from source with `pnpm package:cli`.
 
@@ -115,4 +140,4 @@ Run `pnpm test:browser` for the Playwright suite. [GitHub Actions](docs/ci.md) r
 
 [Release report](docs/release/report.md) · [Security review](docs/release/security-review.md) · [Full Orbit demo and checklist](docs/release/submission.md)
 
-The [public demo](https://permitlab.jovialbaton3.chatgpt.site/) is read-only. Signing stays on the developer's machine. Use the repository or the local tarball for the CLI. There is no npm release.
+The [public demo](https://permitlab.jovialbaton3.chatgpt.site/) is read-only. Signing stays on the developer's machine. Install the [release archive](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) with npm or build the CLI from the repository.

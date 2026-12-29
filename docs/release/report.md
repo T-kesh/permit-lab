@@ -1,10 +1,10 @@
 # PermitLab 0.1.0 release candidate
 
-Updated 28 December 2026. The [Studio](https://permitlab.jovialbaton3.chatgpt.site/) walkthrough connects a confirmed Testnet payment and a simulated denial to two controlled local runs. [Try the example](../../README.md#60-second-walkthrough) or inspect the [release checks](validation.md).
+Updated 29 December 2026. The [Studio](https://permitlab.jovialbaton3.chatgpt.site/) walkthrough connects a confirmed Testnet payment and a simulated denial to two controlled local runs. [Try the example](../../README.md#60-second-walkthrough) or inspect the [release checks](validation.md).
 
 Opening a recording carries its selection into the report. Compare uses the selected run as the candidate and checks baseline compatibility. Studio and the CLI both reject a comparison of the same report, including renamed copies. The CLI returns exit code 3 for this case.
 
-**Distribution.** Studio is read-only. Use the source tree or build a [CLI package](../cli-packaging.md) for local execution. The owner handles [submission](submission.md#owner-checklist). The release has no public npm package.
+**Distribution.** Studio is read-only. The [CLI guide](../cli-packaging.md) covers the [GitHub release](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0), the offline demo and building from source. Installation from the tarball uses npm and works without a registry package. The owner handles [submission](submission.md#owner-checklist).
 
 ## What the experiment established
 
@@ -19,7 +19,9 @@ The [same specification](../../examples/payment-account/permit.yaml) expects a p
 
 [Reproduce the demo](submission.md#rehearsal) · [Trace the authorization path](../architecture/authorization-proof.md) · [Interpret report fields](../evidence.md)
 
-## Original distribution from 25 December\n\nThese results and hashes identify [revision 99450d6](https://github.com/T-kesh/permit-lab/actions/runs/51758443455). For the revised Studio and CLI use the [current validation log](validation.md) and the checksums bundled in the evaluation kit.
+## Original distribution from 25 December
+
+These results and hashes identify [revision 99450d6](https://github.com/T-kesh/permit-lab/actions/runs/51758443455). For the revised Studio and CLI use the [current validation log](validation.md) and the checksums bundled with the GitHub release.
 
 A fresh public clone passed 165 workspace tests and 25 isolated proof tests with no skips. The signed host passed four Rust tests and the stateful integration sequence. All 18 Playwright tests passed, including navigation and reflow at seven viewport widths from 320 to 1440 px. A separate live Chrome read returned the correct spending period and cap. See the [validation log](validation.md) and [security review](security-review.md).
 

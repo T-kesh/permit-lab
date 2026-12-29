@@ -468,6 +468,38 @@ article h1{font-weight:550;letter-spacing:-.055em}
 .terms summary{display:list-item;padding:12px 0;font-weight:590}
 .terms summary::-webkit-details-marker{display:inline}
 .terms dd code{font:inherit}
+.entry-links{display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-top:14px}
+.entry-links a{display:inline-flex;align-items:center;min-height:32px;font-size:.9rem;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#d4a58f}
+.entry-links a:hover{text-decoration-color:currentColor}
+.run-advice,#comparison .run-advice{padding:14px 24px;max-width:none;font-size:.9rem;color:#493d31;background:#fcf6ee;border-bottom:1px solid var(--line)}
+.run-advice b{font-weight:630;color:var(--ink)}
+.run-advice.repair{background:#fff0e6}
+#comparison .run-advice{border:0;border-radius:6px}
+.guide-paths{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.guide-paths>div,#draft-run{border:1px solid var(--line);padding:20px;border-radius:10px;background:#fcfaf7}
+.guide-paths a{display:inline-block;font-weight:610;margin-bottom:8px;text-decoration:underline;text-underline-offset:4px}
+#draft-run:not([hidden]){display:grid;gap:14px}
+#draft-run h2{margin:0}
+#draft-replay{background:white;border:1px solid var(--line);border-radius:6px;padding:14px 16px;font-size:.9rem}
+.draft-result{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.draft-result p{color:var(--muted);margin-top:4px}
+.fixture-options{display:flex;align-items:center;gap:20px}
+.fixture-options label,.fixture-options .file{flex:none}
+.fixture-options span,#cap-note{color:var(--muted);font-size:.875rem}
+.fixture-options.draft-controls{flex-wrap:wrap}
+.draft-controls label{max-width:100%}
+#draft-note{color:var(--failure)}
+#draft-note:empty{display:none}
+#draft-run .snippet{background:white}
+@media(max-width:740px){
+ .entry-links{justify-content:center;margin-top:6px;gap:16px}
+ .entry-links a{font-size:.83rem}
+ .pitch{padding-top:16px}
+ .guide-paths{grid-template-columns:1fr;gap:10px}
+ .guide-paths>div,#draft-run,.run-advice,#comparison .run-advice{padding:14px 16px}
+ .fixture-options{align-items:start;flex-direction:column;gap:8px}
+ .fixture-options label{width:100%}
+}
 @media(max-width:810px){
  #walkthrough{align-items:start;flex-direction:column;gap:12px;padding:14px}
  #walkthrough .actions{width:100%}
