@@ -20,6 +20,16 @@ The initial download needs a connection. The demo checks two bundled recordings 
 
 Prefer a browser? [Open PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec) and change **Test account limit** to 6 XLM. Studio applies your rule to the matching recorded payments. Change the budget or expected decisions and validate again. Fresh payment sequences need the [local runner](runners/soroban-local/README.md).
 
+## Try the signed Playground
+
+After [workspace setup](#how-to-run), run `pnpm playground` on this branch and open [Playground](http://127.0.0.1:4174/#playground). Windows PowerShell users can run `pnpm.cmd playground`. The command checks a pinned Linux x64 runner, downloading it on first use. Windows requires Ubuntu-24.04 under WSL.
+
+1. Keep the **Expected budget** at 5 XLM and **Wallet limit** at 6 XLM. Choose **Find a failing payment**. The test account spends 2.5 XLM twice, then approves one more stroop.
+2. Choose **Fix limit to 5 XLM & rerun**. The same payment sequence now passes because the wallet blocks the last payment without changing balances.
+3. **Compare before and after** opens both reports. Save a receipt or export a ZIP containing the rule, evidence and a reproducible GitHub Actions workflow.
+
+Each signed test starts a fresh isolated Soroban host with test identities. The public v0.1.0 demo remains a recorded walkthrough. [Playground setup and deployment](docs/playground.md) explains the supported fixture and hosting limits.
+
 ## 60-second walkthrough
 
 Open the [interactive example](https://permitlab.jovialbaton3.chatgpt.site/#demo) for a guided replay or explore the recordings yourself. A **PASS** means the wallet made the expected decision and the balances agree. Denying a prohibited payment passes the test.
@@ -124,7 +134,9 @@ flowchart LR
   Spec --> Engine
   Engine --> Proof[Evidence and verification]
   Proof --> Diff[Release comparison]
-  Proof --> Studio[Read-only Studio]
+  Proof --> Studio[Studio]
+  Studio --> Playground[Playground trial]
+  Playground --> Local
   Diff --> CI[GitHub Actions]
 ```
 
@@ -140,4 +152,4 @@ Run `pnpm test:browser` for the Playwright suite. [GitHub Actions](docs/ci.md) r
 
 [Release report](docs/release/report.md) · [Security review](docs/release/security-review.md) · [Full Orbit demo and checklist](docs/release/submission.md)
 
-The [public demo](https://permitlab.jovialbaton3.chatgpt.site/) is read-only. Signing stays on the developer's machine. Install the [release archive](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) with npm or build the CLI from the repository.
+The [public demo](https://permitlab.jovialbaton3.chatgpt.site/) is read-only. The new Playground uses a local or separately hosted test runner. Install the [release archive](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) with npm or build the CLI from the repository.

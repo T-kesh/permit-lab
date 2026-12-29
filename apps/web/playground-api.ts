@@ -16,7 +16,8 @@ export async function runTrial(trial: Trial, signal?: AbortSignal): Promise<Repo
   try {
     const response = await fetch("/api/playground", {
       method: "POST",
-      credentials: "omit",
+      // Protected preview deployments may require the site's own session cookie.
+      credentials: "same-origin",
       cache: "no-store",
       redirect: "error",
       mode: "same-origin",
