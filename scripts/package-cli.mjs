@@ -14,6 +14,11 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
 assert.match(revision, /^[0-9a-f]{40}$/);
 const source = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+// Only the staged, self-contained CLI is publishable. The workspace stays private.
+assert.equal(source.private, true);
+const packageName = "@permitlab/cli";
+const distribution = `permitlab-cli-${source.version}.tgz`;
+const repository = "https://github.com/T-kesh/permit-lab";
 const temporary = mkdtempSync(join(tmpdir(), "permitlab-pack-"));
 const stage = join(temporary, "package");
 const consumer = join(temporary, "consumer");
@@ -99,10 +104,15 @@ async function bundle() {
   licenses(metafile.inputs);
   chmodSync(join(stage, bin), 0o755);
   for (const file of ["LICENSE", experiment, "examples/payment-account/permit.yaml",
-    ...globSync("examples/regression-demo/*.json", { cwd: root })]) copy(file);
+    ...["corrected", "raised", "testnet", "seed-42"].map(id => `examples/regression-demo/${id}.json`)]) copy(file);
   copy("docs/cli-packaging.md", root, "README.md");
   writeFileSync(join(stage, "package.json"), JSON.stringify({
-    name: "@permitlab/cli", version: source.version, private: true, license: "MIT",
+    name: packageName, version: source.version, license: "MIT",
+    description: "Test Stellar smart account spending limits, compare signed runs and check evidence offline.",
+    keywords: ["stellar", "soroban", "smart-accounts", "authorization", "regression-testing"],
+    repository: { type: "git", url: `git+${repository}.git` },
+    homepage: `${repository}#readme`, bugs: { url: `${repository}/issues` },
+    publishConfig: { access: "public", registry: "https://registry.npmjs.org/" },
     type: "module", engines: source.engines, bin: { permitlab: bin },
     exports: { ".": { types: "./packages/sdk/index.d.ts", import: "./" + sdk } },
     types: "./packages/sdk/index.d.ts", gitHead: revision,
@@ -117,11 +127,22 @@ function smoke(archive) {
   const cli = (...args) => JSON.parse(win
     ? execFileSync("cmd.exe", ["/d", "/c", "node_modules\\.bin\\permitlab.cmd", ...args, "--json"], options)
     : execFileSync("./node_modules/.bin/permitlab", [...args, "--json"], options));
+  const pkg = `node_modules/${packageName}/`;
+  const manifest = JSON.parse(readFileSync(join(consumer, pkg, "package.json"), "utf8"));
+  assert.equal(manifest.name, packageName);
+  assert.equal(manifest.gitHead, revision);
+  assert.equal(manifest.version, source.version);
+  assert.equal(manifest.scripts, undefined);
+  assert.equal(manifest.private, undefined);
+  assert.equal(manifest.publishConfig.access, "public");
   assert.equal(cli("doctor").commit, revision);
+  const demoResult = cli("demo");
+  assert.equal(demoResult.offline, true);
+  assert.equal(demoResult.regression.exitCode, 2);
+  assert.equal(demoResult.correction.exitCode, 0);
   cli("init", "permit.yaml");
   assert.equal(cli("validate", "permit.yaml").spec.version, 1);
   assert.equal(cli("plan", "permit.yaml").requests.length, 2);
-  const pkg = "node_modules/@permitlab/cli/";
   const report = cli("test", "permit.yaml", "--recording", pkg + experiment, "--out", "report.json");
   assert.equal(report.origin, "recording");
   assert.deepEqual(report.results.map(r => r.verdict), ["PASS", "PASS"]);
@@ -129,7 +150,7 @@ function smoke(archive) {
   const demo = pkg + "examples/regression-demo/";
   assert.equal(cli("diff", demo + "raised.json", demo + "corrected.json").exitCode, 0);
   writeFileSync(join(consumer, "consumer.mts"),
-    'import { parseSpec, plan, type Spec } from "@permitlab/cli";\n' +
+    `import { parseSpec, plan, type Spec } from "${packageName}";\n` +
     'import { readFileSync } from "node:fs";\n' +
     'const spec: Spec = parseSpec(readFileSync("permit.yaml", "utf8"));\n' +
     'if (plan(spec, "local").requests.length !== 2) throw Error("SDK plan failed");\n');
@@ -142,13 +163,19 @@ function smoke(archive) {
 try {
   await bundle();
   declarations();
-  const [{ filename }] = JSON.parse(npm(["pack", "--json", "--pack-destination", temporary], stage));
-  assert.equal(filename, `permitlab-cli-${source.version}.tgz`);
+  const [{ filename, files }] = JSON.parse(npm(["pack", "--json", "--pack-destination", temporary], stage));
+  for (const {path} of files) {
+    assert.ok(["LICENSE","README.md","THIRD_PARTY_NOTICES.txt","package.json",experiment,
+      "examples/payment-account/permit.yaml"].includes(path) ||
+      /^examples\/regression-demo\/(corrected|raised|testnet|seed-42)\.json$/.test(path) ||
+      /^(apps\/cli\/index|packages\/sdk\/index|scripts\/deploy-testnet\/(proof|verify-refs))\.mjs(\.LEGAL\.txt)?$/.test(path) ||
+      /^packages\/[\w./-]+\.d\.ts$/.test(path), `Unexpected distribution file: ${path}`);
+  }
   const archive = join(temporary, filename);
   smoke(archive);
   mkdirSync(join(root, "dist"), { recursive: true });
-  copyFileSync(archive, join(root, "dist", filename));
-  console.log(`Verified offline CLI and SDK installation from dist/${filename} at ${revision}`);
+  copyFileSync(archive, join(root, "dist", distribution));
+  console.log(`Verified offline CLI and SDK installation from dist/${distribution} at ${revision}`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

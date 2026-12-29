@@ -3,6 +3,7 @@ import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
+import { replayDemo } from "../../apps/cli/demo.ts";
 import { main } from "../../apps/cli/main.ts";
 import type { Report } from "../../packages/evidence/index.ts";
 import type { Comparison } from "../../packages/reporting/index.ts";
@@ -224,4 +225,85 @@ test("recorded observations cannot be combined with a local cap override", async
 test("doctor identifies the runtime without contacting Testnet", async () => {
   const result = await json<{ node: string }>(0, "doctor");
   assert.equal(result.node.replace(/^v/, ""), process.versions.node);
+});
+
+test("doctor provides build instructions when no Rust tools are on PATH", async () => {
+  const previous = process.env.PATH;
+  process.env.PATH = "";
+  try {
+    const details = await json<{
+      tools: unknown;
+      localRunner: string;
+      rustHint: string | null;
+      releases: string;
+      buildGuide: string;
+    }>(1, "doctor", "--runner", join(temp.path, "missing-runner"));
+    assert.match(details.buildGuide, /runners\/soroban-local/);
+    assert.match(details.releases, /permit-lab\/releases/);
+    if (process.platform === "win32") {
+      assert.equal(details.tools, null);
+      assert.match(details.localRunner, /--runner wsl:\/mnt/);
+    } else {
+      assert.deepEqual(details.tools, { cargo: false, rustc: false });
+      assert.match(details.rustHint ?? "", /rustup/);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.PATH;
+    else process.env.PATH = previous;
+  }
+});
+
+test("demo verifies the bundled reports and explains two comparison exits offline", async () => {
+  const result = await json<Awaited<ReturnType<typeof replayDemo>>>(0, "demo");
+  assert.equal(result.offline, true);
+  assert.equal(result.environment, "local");
+  assert.equal(result.specHash, trusted.specHash);
+  assert.equal(result.corrected.hash, trusted.hash);
+  assert.equal(result.raised.hash, JSON.parse(readFileSync(raised, "utf8")).hash);
+  assert.deepEqual(result.regression, await json<Comparison>(2, "diff", corrected, raised));
+  assert.deepEqual(result.correction, await json<Comparison>(0, "diff", raised, corrected));
+  const output = await invoke(0, "demo");
+  assert.match(output, /Offline replay/);
+  assert.match(output, /3\.0000001 XLM/);
+  assert.match(output, /6 XLM · FAIL · diff exit 2/);
+  assert.match(output, /5 XLM · PASS · diff exit 0/);
+  assert.match(output, /3221/);
+});
+
+test("demo rejects stale checksums, reordered or duplicated recordings and live flags", async () => {
+  const good = readFileSync(corrected, "utf8");
+  const bad = readFileSync(raised, "utf8");
+  await assert.rejects(
+    replayDemo(good, JSON.stringify({ ...trusted, fixtureLimit: "1" })),
+    /checksum/,
+  );
+  await assert.rejects(replayDemo(bad, good), /regression and correction/);
+  await assert.rejects(replayDemo(good, good), /regression and correction/);
+  await invoke(1, "demo", "--write-testnet");
+});
+
+test("demo and doctor explain the offline workflow in help", async () => {
+  assert.match(await invoke(0, "--help"), /demo/);
+  assert.match(await invoke(0, "demo", "--help"), /No wallet/);
+  assert.match(await invoke(0, "doctor", "--help"), /--runner/);
+});
+
+test("doctor checks files without invoking them or echoing private paths", async () => {
+  const present = await json<{ runnerStatus: string; localRunner: string }>(
+    0,
+    "doctor",
+    "--runner",
+    process.execPath,
+  );
+  assert.equal(present.runnerStatus, "present");
+  assert.match(present.localRunner, /No binary executed/);
+  const secret = "private-path-do-not-print";
+  const absent = await invoke(1, "doctor", "--runner", join(temp.path, secret), "--json");
+  assert.ok(!absent.includes(secret));
+  assert.equal(JSON.parse(absent).runnerStatus, "missing");
+  assert.match(await invoke(1, "doctor", "--runner", temp.path), /permitlab-local/);
+  assert.match(await invoke(1, "doctor", "--runner", "relative/path"), /absolute/);
+  if (process.platform !== "win32") {
+    assert.match(await invoke(1, "doctor", "--runner", "wsl:/bin/test"), /Windows/);
+  }
 });

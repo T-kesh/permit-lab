@@ -18,6 +18,8 @@ import {
   testnetAdapter,
   verifyReport,
 } from "../../packages/sdk/index.ts";
+import { describeDemo, replayDemo } from "./demo.ts";
+import { diagnose } from "./doctor.ts";
 
 declare const __PERMITLAB_COMMIT__: string;
 function revision() {
@@ -74,6 +76,27 @@ export async function main(argv: string[], write: (line: string) => void): Promi
     .option("--json", "Print a machine-readable result")
     .exitOverride()
     .configureOutput({ writeOut: (s) => write(s.trimEnd()), writeErr: () => {} });
+  root
+    .command("demo")
+    .description("Replay a signed spending-limit regression and its fix offline")
+    .addHelpText(
+      "after",
+      "\nChecks two bundled reports. Expect diff exits 2 then 0. No wallet, runner or network required.",
+    )
+    .action(async () => {
+      const recordings = new URL("../../examples/regression-demo/", import.meta.url);
+      const load = async (file: string) => {
+        try {
+          return await read(new URL(file, recordings));
+        } catch {
+          throw new Error(
+            `Missing or unreadable demo report ${file}. Reinstall the CLI or rebuild from source.`,
+          );
+        }
+      };
+      const demo = await replayDemo(await load("corrected.json"), await load("raised.json"));
+      show(demo, describeDemo(demo));
+    });
   root
     .command("init <destination>")
     .description("Create a payment specification without overwriting files")
@@ -223,15 +246,15 @@ export async function main(argv: string[], write: (line: string) => void): Promi
     });
   root
     .command("doctor")
-    .description("Show runtime, build revision and signing restrictions")
-    .action(() => {
-      show({
-        node: process.version,
-        platform: process.platform,
-        commit: revision(),
-        testnetWrites: process.env.CI || process.env.GITHUB_ACTIONS ? "disabled" : "opt-in only",
-        localRunner: "Requires a separate permitlab-local binary.",
-      });
+    .description("Check runtime and runner setup offline without executing the runner")
+    .option("--runner <path>", "Check a trusted absolute local path or wsl:/path on Windows")
+    .action(async ({ runner }: Options) => {
+      const info = await diagnose(
+        typeof __PERMITLAB_COMMIT__ === "undefined" ? undefined : __PERMITLAB_COMMIT__,
+        runner,
+      );
+      code = info.details.exitCode;
+      show(info.details, info.text);
     });
   try {
     await root.parseAsync(argv, { from: "user" });
