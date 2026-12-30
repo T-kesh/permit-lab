@@ -16,8 +16,9 @@ assert.match(revision, /^[0-9a-f]{40}$/);
 const source = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 // Only the staged, self-contained CLI is publishable. The workspace stays private.
 assert.equal(source.private, true);
-const packageName = "@permitlab/cli";
-const distribution = `permitlab-cli-${source.version}.tgz`;
+const packageName = "permitlab";
+assert.equal(source.name, packageName);
+const distribution = `${packageName}-${source.version}.tgz`;
 const repository = "https://github.com/T-kesh/permit-lab";
 const temporary = mkdtempSync(join(tmpdir(), "permitlab-pack-"));
 const stage = join(temporary, "package");
@@ -111,7 +112,7 @@ async function bundle() {
     description: "Test Stellar smart account spending limits, compare signed runs and check evidence offline.",
     keywords: ["stellar", "soroban", "smart-accounts", "authorization", "regression-testing"],
     repository: { type: "git", url: `git+${repository}.git` },
-    homepage: `${repository}#readme`, bugs: { url: `${repository}/issues` },
+    homepage: "https://permitlab.vercel.app/", bugs: { url: `${repository}/issues` },
     publishConfig: { access: "public", registry: "https://registry.npmjs.org/" },
     type: "module", engines: source.engines, bin: { permitlab: bin },
     exports: { ".": { types: "./packages/sdk/index.d.ts", import: "./" + sdk } },
@@ -124,17 +125,24 @@ function smoke(archive) {
   writeFileSync(join(consumer, "package.json"), '{"private":true,"type":"module"}');
   npm(["install", "--no-save", archive], consumer);
   const options = { cwd: consumer, encoding: "utf8", windowsHide: true };
-  const cli = (...args) => JSON.parse(win
-    ? execFileSync("cmd.exe", ["/d", "/c", "node_modules\\.bin\\permitlab.cmd", ...args, "--json"], options)
-    : execFileSync("./node_modules/.bin/permitlab", [...args, "--json"], options));
+  const invoke = (...args) => win
+    ? execFileSync("cmd.exe", ["/d", "/c", "node_modules\\.bin\\permitlab.cmd", ...args], options)
+    : execFileSync("./node_modules/.bin/permitlab", args, options);
+  const cli = (...args) => JSON.parse(invoke(...args, "--json"));
   const pkg = `node_modules/${packageName}/`;
   const manifest = JSON.parse(readFileSync(join(consumer, pkg, "package.json"), "utf8"));
   assert.equal(manifest.name, packageName);
   assert.equal(manifest.gitHead, revision);
   assert.equal(manifest.version, source.version);
+  assert.equal(invoke("--version").trim(), source.version);
+  assert.deepEqual(manifest.bin, { permitlab: bin });
   assert.equal(manifest.scripts, undefined);
   assert.equal(manifest.private, undefined);
   assert.equal(manifest.publishConfig.access, "public");
+  assert.equal(manifest.publishConfig.registry, "https://registry.npmjs.org/");
+  assert.equal(manifest.dependencies, undefined);
+  assert.equal(manifest.devDependencies, undefined);
+  assert.match(readFileSync(join(consumer, pkg, "README.md"), "utf8"), /npx permitlab demo/);
   assert.equal(cli("doctor").commit, revision);
   const demoResult = cli("demo");
   assert.equal(demoResult.offline, true);
@@ -164,6 +172,7 @@ try {
   await bundle();
   declarations();
   const [{ filename, files }] = JSON.parse(npm(["pack", "--json", "--pack-destination", temporary], stage));
+  assert.equal(filename, distribution);
   for (const {path} of files) {
     assert.ok(["LICENSE","README.md","THIRD_PARTY_NOTICES.txt","package.json",experiment,
       "examples/payment-account/permit.yaml"].includes(path) ||

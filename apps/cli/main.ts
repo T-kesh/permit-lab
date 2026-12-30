@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { open, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Command, CommanderError } from "commander";
+import manifest from "../../package.json" with { type: "json" };
 import {
   compare,
   createReport,
@@ -71,7 +72,7 @@ export async function main(argv: string[], write: (line: string) => void): Promi
     write(json ? JSON.stringify(data) : (human ?? printable(data)));
   const root = new Command()
     .name("permitlab")
-    .version("0.1.0")
+    .version(manifest.version)
     .description("Test Stellar smart account permissions.")
     .option("--json", "Print a machine-readable result")
     .exitOverride()
