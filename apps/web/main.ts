@@ -12,6 +12,8 @@ import { glyph, reportBarcode } from "./visuals.ts";
 
 const root = document.querySelector<HTMLDivElement>("#app") as HTMLDivElement;
 const repo = "https://github.com/T-kesh/permit-lab";
+const npmPackage = "https://www.npmjs.com/package/permitlab";
+const installCli = "npm install --save-exact permitlab@0.1.1";
 const runnerSetup = `${repo}/tree/v0.1.0/runners/soroban-local`;
 const esc = (s: unknown) =>
   String(s)
@@ -446,7 +448,7 @@ function specPage() {
  <h2>Run fresh signed payments</h2>
  <div class="fixture-options draft-controls"><label>CLI setup<select id="cli-mode"><option value="source">Source checkout</option><option value="package">Installed npm package</option></select></label></div>
  <p id="source-setup">Save <code>permit.yaml</code> in the repository root and build the local runner. Run the command from that directory.</p>
- <p id="package-setup" hidden>Save <code>permit.yaml</code> in your project with the <a href="${repo}/blob/v0.1.0/docs/cli-packaging.md">CLI package installed</a>. Replace the example path with the absolute path to your trusted <a href="${runnerSetup}">v0.1.0 runner</a>. For Windows with Ubuntu-24.04, use <code>npm.cmd</code> and a path such as <code>wsl:/home/dev/permitlab-local-0.1.0-linux-x64/permitlab-local</code>.</p>
+ <p id="package-setup" hidden>Save <code>permit.yaml</code> in your project and install the <a href="${npmPackage}">CLI from npm</a> with <code>${installCli}</code>. Replace the example path with the absolute path to your trusted <a href="${runnerSetup}">v0.1.0 runner</a>. For Windows with Ubuntu-24.04, use <code>npm.cmd</code> and a path such as <code>wsl:/home/dev/permitlab-local-0.1.0-linux-x64/permitlab-local</code>.</p>
  ${snippet("Run the downloaded draft", "")}
  <div class="fixture-options">${file("report-file", "Import test result")}<span id="report-note"></span></div>
  <p id="draft-note" role="status"></p>
@@ -486,8 +488,9 @@ function guide() {
  <div><a href="#spec">Test my spending rule ↗</a><p>Describe what your signer should be allowed to spend. Use the CLI to run signed payments against an isolated test account. Your own wallet is untouched.</p></div></div>
  <p>For a custom wallet implementation, the isolated test exercises the supported OpenZeppelin policy only. Testing another contract’s behavior requires a <a href="${repo}/blob/HEAD/docs/stellar-adapter.md">compatible adapter</a>. Never enter a private key.</p>
  <h2>Replay the example</h2>
- <p>Explore the <a href="#demo">guided example</a> in Studio, or replay the saved runs in a terminal with Node 24.12 or newer in the 24 series. If the CLI is installed, use <code>permitlab demo</code>.</p>
- ${snippet("Run the packaged demo", `npx --yes ${repo}/releases/download/v0.1.0/permitlab-cli-0.1.0.tgz demo`)}
+ <p>Follow the <a href="#demo">guided example</a> or run the <a href="${npmPackage}">CLI from npm</a> with Node 24.12 or later in the 24 series. In Windows PowerShell, use <code>npx.cmd</code> if scripts are blocked.</p>
+ ${snippet("Run the packaged demo", "npx permitlab demo")}
+ <p>After the download, the demo checks two recordings offline. Expect <b>FAIL</b> when the wallet approves an extra stroop and <b>PASS</b> when it blocks the same payment. You can replay both without a wallet or local runner.</p>
  <h2>Quickstart from source</h2><p>Clone <a href="${repo}">the repository ↗</a> and open its root directory. Tested with Node 24.22.1, npm 11.19.1 and pnpm 12.21.0.</p>
  ${snippet("Install the workspace", "pnpm install --frozen-lockfile --ignore-scripts\nnpm ci --prefix scripts/deploy-testnet --ignore-scripts --no-audit --no-fund")}
  ${snippet("Validate expectations", `${cli} validate examples/payment-account/permit.yaml`)}
@@ -495,7 +498,8 @@ function guide() {
  ${snippet("Catch the regression · 5 → 6 XLM · Exit 2", `${cli} diff ${demo}/corrected.json ${demo}/raised.json`)}
  ${snippet("Confirm the correction · 6 → 5 XLM · Exit 0", `${cli} diff ${demo}/raised.json ${demo}/corrected.json`)}
  ${snippet("Verify a saved report", `${cli} verify ${demo}/testnet.json`)}
- <h2>Run your own checks</h2><p>For the packaged CLI, follow the <a href="${runnerSetup}">v0.1.0 runner setup</a>, including checksum and WSL instructions. Choose <b>Installed npm package</b> in <a href="#spec">PermitSpec</a> to generate the command.</p>
+ <h2>Run your own checks</h2><p>For fresh signed payments in your own Node project, install the CLI and follow the <a href="${runnerSetup}">v0.1.0 runner setup</a>, including checksum and WSL instructions. Choose <b>Installed npm package</b> in <a href="#spec">PermitSpec</a> to generate the command.</p>
+ ${snippet("Install the CLI in your project", installCli)}
  <p>From source, <a href="${repo}/tree/HEAD/runners/soroban-local">build the local runner</a> and save the validated draft as <code>permit.yaml</code> in the repository root. On Windows, follow the <a href="${repo}#signed-local-execution">WSL instructions</a>.</p>
  ${snippet("Run the downloaded draft", `${cli} test permit.yaml --out run.json`)}
  <p>The CLI signs locally so the browser never handles keys. The test account defaults to a 5 XLM limit. To reproduce the failure on the sample, set <code>--fixture-limit 60000000</code> for 6 XLM in stroops. Restore <code>--fixture-limit 50000000</code> to fix it. Keep the intended rule in PermitSpec unchanged.</p>

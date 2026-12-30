@@ -75,6 +75,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: scripts/deploy-testnet
       - run: pnpm check
+      - name: Install the packed CLI and verify the SDK offline
+        run: pnpm run package:cli
       - name: Fetch and verify the three public contract binaries
         run: node contracts/test-fixtures/fetch.mjs
       - name: Build and test the isolated Soroban host

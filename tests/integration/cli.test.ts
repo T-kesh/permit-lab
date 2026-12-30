@@ -31,6 +31,11 @@ async function invoke(expectedCode: number, ...args: string[]) {
   return output;
 }
 
+test("permitlab --version matches the package release", async () => {
+  const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+  assert.equal(await invoke(0, "--version"), manifest.version);
+});
+
 async function json<T>(code: number, ...args: string[]): Promise<T> {
   return JSON.parse(await invoke(code, ...args, "--json"));
 }

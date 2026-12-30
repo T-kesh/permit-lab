@@ -4,6 +4,10 @@ Use Playground to answer a narrow question. Does the wallet enforce the budget I
 
 ## Start a session
 
+[Open the hosted Playground](https://permitlab.vercel.app/#playground) and [try a payment sequence](#what-to-try) without installing anything. To replay the two saved reports in a terminal, use `npx permitlab demo` with [Node 24.12 or later in the 24 series](cli-packaging.md).
+
+## Run the Playground locally
+
 Use a Git checkout of this branch, Node 24.12 or later in the 24 series and pnpm 12.21.0. From the repository root run the following commands. On Windows use `pnpm.cmd` if PowerShell blocks the script shim.
 
 ```sh

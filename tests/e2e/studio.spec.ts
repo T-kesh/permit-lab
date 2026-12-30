@@ -446,11 +446,13 @@ test("the wallet guide distinguishes inspection and execution and orders both CL
   await link(page, "Test my wallet").click();
   await expect(page.locator(".guide-paths")).toContainText("read-only");
   await expect(page.locator(".guide-paths")).toContainText("isolated test account");
-  await expect(page.locator("article")).toContainText("permitlab demo");
-  const commands = await page.locator(".snippet pre").allTextContents();
-  expect(commands[0]).toMatch(
-    /^npx --yes https:\/\/github.com\/T-kesh\/permit-lab\/releases\/download\/v0.1.0\/permitlab-cli-0.1.0.tgz demo$/,
+  await expect(link(page, "CLI from npm")).toHaveAttribute(
+    "href",
+    "https://www.npmjs.com/package/permitlab",
   );
+  const commands = await page.locator(".snippet pre").allTextContents();
+  expect(commands[0]).toBe("npx permitlab demo");
+  expect(commands).toContain("npm install --save-exact permitlab@0.1.1");
   expect(commands.filter((c) => c.includes(" diff "))).toEqual([
     "node apps/cli/index.ts diff examples/regression-demo/corrected.json examples/regression-demo/raised.json",
     "node apps/cli/index.ts diff examples/regression-demo/raised.json examples/regression-demo/corrected.json",
@@ -545,6 +547,9 @@ test("the packaged CLI template requires an explicit trusted runner and preserve
     "npm exec --offline -- permitlab test permit.yaml --runner /absolute/path/to/permitlab-local --fixture-limit 60000000 --out run-60000000.json",
   );
   await expect(page.locator("#package-setup")).toBeVisible();
+  await expect(page.locator("#package-setup")).toContainText(
+    "npm install --save-exact permitlab@0.1.1",
+  );
   await expect(page.locator("#package-setup")).toContainText("wsl:/home/dev/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.selectOption("#cli-mode", "source");
