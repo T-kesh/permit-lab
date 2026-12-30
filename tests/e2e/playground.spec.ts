@@ -16,11 +16,12 @@ test("workspace labels describe the account or evidence without implying wallet 
   await expect(context).toBeInViewport();
   await page.goto("/#run");
   const source = page.locator(".source-line");
-  await expect(source).toContainText("Recorded example · Stellar Testnet");
+  await expect(source).toHaveText("Recorded example · Stellar Testnet");
   await page.selectOption("#selected", "2");
-  await expect(source).toContainText("Recorded example · Local Soroban");
+  const localSource = "Recorded example · Local Soroban (test asset in XLM units)";
+  await expect(source).toHaveText(localSource);
   await page.goto("/#evidence");
-  await expect(source).toContainText("Recorded example · Local Soroban");
+  await expect(source).toHaveText(localSource);
 });
 
 test("the playground previews expected decisions without claiming a signed result", async ({

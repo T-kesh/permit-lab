@@ -83,7 +83,7 @@ const pair = (key: string, value: unknown) =>
 const reportSource = (index: number) =>
   fresh.has(get(index)) ? "Playground" : index > 3 ? "Imported" : "Recorded";
 const runSource = (r: Report) =>
-  `${reportSource(selected)} ${selected > 3 ? "report" : "example"} · ${r.environment === "local" ? "Local Soroban (test asset in XLM units)" : "Stellar Testnet"} · ${new Date(r.capturedAt).toISOString().slice(0, 10)} UTC`;
+  `${reportSource(selected)} ${selected > 3 ? "report" : "example"} · ${r.environment === "local" ? "Local Soroban (test asset in XLM units)" : "Stellar Testnet"}`;
 let previewIndex = 0;
 const prettyMode = (mode?: string) =>
   ({

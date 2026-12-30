@@ -276,6 +276,7 @@ test("verify and export the seeded report without changing its contents", async 
   await expect(page.getByRole("main")).toContainText(report.hash.slice(0, 8));
   await expect(page.locator("#file-check")).toContainText("verified offline");
   await expect(page.locator(".source-line")).toContainText("Imported report");
+  await expect(page.locator(".report-info")).toContainText(report.capturedAt);
   expect(JSON.parse(await download(page, "Download report"))).toEqual(report);
 });
 
