@@ -2,6 +2,22 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { parseSpec } from "../../packages/spec/index.ts";
 
+test("workspace labels describe the account or evidence without implying wallet access", async ({
+  page,
+}) => {
+  await page.goto("/#playground");
+  const context = page.locator(".bar > .small");
+  await expect(context).toHaveText("Isolated test account · No wallet needed");
+  await page.goto("/#inspect");
+  await expect(context).toHaveText("Stellar Testnet · Read-only");
+  await page.goto("/#run");
+  await expect(context).toHaveText("Recorded · Stellar Testnet");
+  await page.selectOption("#selected", "2");
+  await expect(context).toHaveText("Recorded · Local Soroban");
+  await page.goto("/#evidence");
+  await expect(context).toHaveText("Recorded · Local Soroban");
+});
+
 test("the playground previews expected decisions without claiming a signed result", async ({
   page,
 }) => {

@@ -794,6 +794,17 @@ function render() {
     return;
   }
   const route = view as keyof typeof nav;
+  const report = get(selected);
+  const source = `${reportSource(selected)} · ${report.environment === "local" ? "Local Soroban" : "Stellar Testnet"}`;
+  const context = {
+    playground: "Isolated test account · No wallet needed",
+    inspect: "Stellar Testnet · Read-only",
+    spec: "Draft in this tab",
+    run: source,
+    evidence: source,
+    compare: "Offline comparison",
+    guide: "No wallet needed",
+  };
   const pages = {
     run: runPage,
     spec: specPage,
@@ -815,7 +826,7 @@ function render() {
    )
    .join("")}</nav>
  <a href="${repo}" class="source">GitHub ↗</a></aside>
- <main><div class="flex bar"><div class="crumb">${glyph("lab", 18)} Payment account <span>/</span> <b>${nav[route]}</b></div><span class="small">${glyph("network", 15)} No wallet connected</span></div>
+ <main><div class="flex bar"><div class="crumb">${glyph("lab", 18)} Payment account <span>/</span> <b>${nav[route]}</b></div><span class="small">${glyph("network", 15)} ${context[route]}</span></div>
  <article><h1 tabindex="-1">${nav[route]}</h1>${pages[route]()}</article></main></div>`;
   on("skip", () => root.querySelector("h1")?.focus());
   if (view === "playground") disposePlayground = mountPlayground(selectTrial, money);
