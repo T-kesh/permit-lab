@@ -1,5 +1,7 @@
 # Studio operator guide
 
+For **fresh signed tests**, run `pnpm playground` and open [Playground](http://127.0.0.1:4174/#playground). Set an independent budget and account limit, then run a payment list or have Playground generate a boundary case. [The Playground guide](playground.md) covers the Linux runner, receipts, exports, test scope and deployment. The static preview below supports replay and local command generation.
+
 After [installation](../README.md#how-to-run), run `pnpm studio` in the project root. Open [127.0.0.1:4173](http://127.0.0.1:4173/) in a current browser. Keep the terminal open. Ctrl+C stops the preview. On Windows, use `pnpm.cmd` if script execution is restricted. The server builds once at startup. Restart it after source changes.
 
 ## From an expectation to a release decision

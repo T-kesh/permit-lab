@@ -55,23 +55,42 @@ function xlm(value: string) {
     .replace(/\.?0+$/, "")} XLM`;
 }
 
-export function describeDemo(demo: Awaited<ReturnType<typeof replayDemo>>) {
+export function describeDemo(demo: Awaited<ReturnType<typeof replayDemo>>, symbols = false) {
   const payment = demo.raised.results[1]?.observation;
-  const fixed = demo.corrected.results[1]?.observation;
-  if (!payment || !fixed) throw new Error("Missing demo observations.");
+  if (!payment) throw new Error("Missing demo observations.");
+  const decision = (value: "allow" | "deny") => (value === "allow" ? "APPROVED" : "DENIED");
+  const section = (title: string, run: typeof demo.raised) => {
+    const result = run.results[1];
+    const step = result?.observation;
+    if (!result || !step) throw new Error("Missing demo observations.");
+    const excess = BigInt(step.after.spent) - BigInt(demo.budget);
+    const mark = symbols ? (result.verdict === "PASS" ? " ✅" : " ❌") : "";
+    const reason =
+      excess > 0n
+        ? `Spent ${xlm(step.after.spent)}, ${excess} stroop over budget.`
+        : `Spending stayed at ${xlm(step.after.spent)} (policy code ${step.code}).`;
+    return [
+      `${title} · ${xlm(run.fixtureLimit)}`,
+      `   Wallet decision:    ${decision(step.observed)}`,
+      `   Expected decision:  ${decision(result.expected)}`,
+      `   Policy test:        ${result.verdict}${mark}`,
+      `   Reason:             ${reason}`,
+    ];
+  };
   return [
     "PermitLab · Can a successful payment break the rules?",
-    "Offline replay of signed local Soroban tests. No new payments or network calls.",
+    "Offline replay of signed Soroban tests. No new payments or network calls.",
     "",
     `Budget ${xlm(demo.budget)} · Already spent ${xlm(payment.before.spent)}`,
-    `The bot asks for ${xlm(payment.amount)}. The wallet should deny it.`,
+    `The bot requests another ${xlm(payment.amount)}. Both runs use the same rule.`,
     "",
-    `1. Raised limit · ${xlm(demo.raised.fixtureLimit)} · FAIL · diff exit ${demo.regression.exitCode}`,
-    `   The wallet approved the payment. Spending reached ${xlm(payment.after.spent)}, one stroop over budget.`,
-    `2. Restored limit · ${xlm(demo.corrected.fixtureLimit)} · PASS · diff exit ${demo.correction.exitCode}`,
-    `   The policy denied it (error ${fixed.code}). Spending stayed at ${xlm(fixed.after.spent)}.`,
+    ...section("1. Raised limit", demo.raised),
     "",
-    "Demo passed. Both report digests and verdicts checked. The same rule caught the change.",
-    "Next, run permitlab init permit.yaml to create your own spending test.",
+    ...section("2. Restored limit", demo.corrected),
+    "",
+    "Replay verified. Blocking the over-budget payment fixed the failure.",
+    `Comparison exits · ${demo.regression.exitCode} (regression) → ${demo.correction.exitCode} (fixed)`,
+    "",
+    'To create your own test, replace "demo" with "init permit.yaml".',
   ].join("\n");
 }

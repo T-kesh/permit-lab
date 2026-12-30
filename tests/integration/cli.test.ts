@@ -3,7 +3,7 @@ import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, test } from "node:test";
-import { replayDemo } from "../../apps/cli/demo.ts";
+import { describeDemo, replayDemo } from "../../apps/cli/demo.ts";
 import { main } from "../../apps/cli/main.ts";
 import type { Report } from "../../packages/evidence/index.ts";
 import type { Comparison } from "../../packages/reporting/index.ts";
@@ -265,9 +265,31 @@ test("demo verifies the bundled reports and explains two comparison exits offlin
   const output = await invoke(0, "demo");
   assert.match(output, /Offline replay/);
   assert.match(output, /3\.0000001 XLM/);
-  assert.match(output, /6 XLM · FAIL · diff exit 2/);
-  assert.match(output, /5 XLM · PASS · diff exit 0/);
-  assert.match(output, /3221/);
+  assert.match(
+    output,
+    /1\. Raised limit · 6 XLM\n {3}Wallet decision: +APPROVED\n {3}Expected decision: +DENIED\n {3}Policy test: +FAIL/,
+  );
+  assert.match(output, /Spent 5\.0000001 XLM, 1 stroop over budget/);
+  assert.match(
+    output,
+    /2\. Restored limit · 5 XLM\n {3}Wallet decision: +DENIED\n {3}Expected decision: +DENIED\n {3}Policy test: +PASS/,
+  );
+  assert.match(output, /Spending stayed at 2 XLM \(policy code 3221\)/);
+  assert.match(output, /2 \(regression\) → 0 \(fixed\)/);
+  assert.match(output, /replace "demo" with "init permit.yaml"/);
+});
+
+test("demo lines fit an 80-column console and the icons never replace text verdicts", async () => {
+  const demo = await replayDemo(readFileSync(corrected, "utf8"), readFileSync(raised, "utf8"));
+  const plain = describeDemo(demo);
+  const interactive = describeDemo(demo, true);
+  assert.match(interactive, /FAIL ❌/);
+  assert.match(interactive, /PASS ✅/);
+  assert.equal(interactive.replace(/ [❌✅]/gu, ""), plain);
+  assert.ok(plain.split("\n").every((line) => line.length <= 80));
+  const fields = plain.split("\n").filter((line) => line.startsWith("   "));
+  assert.equal(fields.length, 8);
+  assert.ok(fields.every((line) => line.search(/(?<=: +)\S/) === 23));
 });
 
 test("demo rejects stale checksums, reordered or duplicated recordings and live flags", async () => {

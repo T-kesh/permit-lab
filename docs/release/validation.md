@@ -1,5 +1,13 @@
 # Validation log
 
+## Playground review on 30 December 2026
+
+On the feature branch, 182 workspace tests, 25 proof checks, 42 Studio browser tests and three browser tests with fresh signed execution passed locally. The signed suite checks a one-stroop overspend, a wallet that blocks an intended payment, a correction with the original rule and rejection of an unrelated valid report. The downloaded ZIP and PNG opened successfully.
+
+At `f192987`, a Windows Chrome session exercised the service with the released x64 binary in Ubuntu 24.04 under WSL. The browser sent no third-party requests during the run. The Linux Node 24.22.1 test ran the packaged function locally, including the disabled state and a 4.25 XLM budget. The shell step extracted from the generated workflow ran under Ubuntu with verified public downloads. It returned 2 with the 6 XLM account and 0 after restoring 5 XLM. This check did not install the exported workflow in a third-party repository.
+
+The [operator guide](../playground.md) covers deployment checks. No live Vercel execution is claimed. The existing published release is unchanged.
+
 ## Published version 0.1.0 on 29 December 2026
 
 The [release](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) points to [c14855c](https://github.com/T-kesh/permit-lab/tree/c14855c59b03a411919d0ed61defe22f1af3b4a2). Both [hosted jobs](https://github.com/T-kesh/permit-lab/actions/runs/52630282172) passed. All four files downloaded anonymously with matching SHA-256 digests. The [checksum manifest](https://github.com/T-kesh/permit-lab/releases/download/v0.1.0/SHA256SUMS.txt) lists the CLI archive, runner archive and runner checksum file.

@@ -21,6 +21,12 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm exec playwright install chromium --only-shell
       - run: pnpm run test:browser
+      - name: Exercise the published runner through Studio
+        run: pnpm run test:playground
+      - name: Test the packaged Linux function
+        run: |
+          pnpm run build:playground
+          node scripts/check-playground.mjs
   offline:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

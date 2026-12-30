@@ -1,6 +1,6 @@
 # Development status
 
-Updated 29 December 2026. The working product covers signed payments by a restricted signer in one spending window. See the [release checks](release/validation.md) for test scope and the [entry checklist](release/submission.md#owner-checklist) for outstanding owner actions.
+Updated 30 December 2026. The working product covers signed payments by a restricted signer in one spending window. See the [release checks](release/validation.md) for test scope and the [entry checklist](release/submission.md#owner-checklist) for outstanding owner actions.
 
 | Phase | State | Evidence or next gate |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ Updated 29 December 2026. The working product covers signed payments by a restri
 | npm registry | Blocked | The publish dry run passed. Publishing requires npm sign-in and confirmation of the package name and scope. Use the GitHub release for installation. |
 | Public Studio | Verified | The [read-only demo](https://permitlab.jovialbaton3.chatgpt.site/) supports anonymous access. See the dated [validation log](release/validation.md) for the build and live checks. |
 | Hosted monitoring and billing | Deferred | Validate demand first |
+| [Playground](playground.md) | Verified locally | Signed browser runs, automatic boundary tests, receipt and regression exports passed. The Linux function ran in WSL. Public hosting and a smoke test on the provider remain pending. |
 
 ## Remaining work and limitations
 

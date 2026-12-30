@@ -95,7 +95,8 @@ export async function main(argv: string[], write: (line: string) => void): Promi
         }
       };
       const demo = await replayDemo(await load("corrected.json"), await load("raised.json"));
-      show(demo, describeDemo(demo));
+      const symbols = process.stdout.isTTY && process.env.TERM !== "dumb" && !process.env.NO_COLOR;
+      show(demo, json ? undefined : describeDemo(demo, symbols));
     });
   root
     .command("init <destination>")

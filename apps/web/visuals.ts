@@ -22,7 +22,7 @@ export const glyph = (name: keyof typeof glyphs, size = 17) =>
 
 // Code 39, limited to the hexadecimal prefix printed below the bars.
 // Each 9-bit pattern alternates bars and spaces, with set bits twice as wide.
-export function reportBarcode(prefix: string) {
+export function barcodePath(prefix: string) {
   const hex = [
     0x034, 0x121, 0x061, 0x160, 0x031, 0x130, 0x070, 0x025, 0x124, 0x064, 0x109, 0x049, 0x148,
     0x019, 0x118, 0x058,
@@ -39,5 +39,9 @@ export function reportBarcode(prefix: string) {
     }
     x++;
   }
-  return `<svg class="barcode" aria-hidden="true" viewBox="0 0 ${x - 1} 24"><path d="${bars}" fill="currentColor"/></svg>`;
+  return { width: x - 1, bars };
+}
+export function reportBarcode(prefix: string) {
+  const { width, bars } = barcodePath(prefix);
+  return `<svg class="barcode" aria-hidden="true" viewBox="0 0 ${width} 24"><path d="${bars}" fill="currentColor"/></svg>`;
 }

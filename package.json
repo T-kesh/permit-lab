@@ -10,8 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit && tsc -p apps/web",
     "build": "tsc && node scripts/stage.mjs",
-    "lint": "biome check packages apps/cli tests/integration scripts/capture.ts apps/web tests/e2e playwright.config.ts",
-    "format": "biome check --write packages apps/cli tests/integration scripts/capture.ts apps/web tests/e2e playwright.config.ts",
+    "lint": "biome check packages apps tests scripts/capture.ts scripts/playground.mjs scripts/check-playground.mjs playwright.config.ts playwright.signed.config.ts",
+    "format": "biome check --write packages apps tests scripts/capture.ts scripts/playground.mjs scripts/check-playground.mjs playwright.config.ts playwright.signed.config.ts",
     "test": "node --test --test-isolation=none packages/*/*.test.ts tests/integration/*.test.ts",
     "test:local": "node tests/integration/sequence.ts",
     "test:proof": "node --test --test-isolation=none scripts/deploy-testnet/*.test.mjs",
@@ -20,8 +20,11 @@
     "capture": "node scripts/capture.ts",
     "package:cli": "node scripts/package-cli.mjs",
     "studio": "node scripts/studio.mjs --serve",
+    "playground": "node scripts/playground.mjs --serve",
+    "build:playground": "node scripts/playground.mjs --vercel",
     "build:studio": "node scripts/studio.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "test:playground": "playwright test --config=playwright.signed.config.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
