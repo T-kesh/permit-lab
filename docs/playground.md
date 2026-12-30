@@ -52,15 +52,27 @@ The local test asset uses XLM units. The specification references Stellar Testne
 
 The workflow exercises the fixed fixture and runs manually or on pull requests touching its three inputs. Anyone who can change the workflow or baseline can change what gets checked. Review those files independently. Connect your own deployed policy through an appropriate adapter before treating the result as a release criterion for that wallet.
 
-## Hosted deployment for review
+## Deploy from GitHub to Vercel
 
-The static `pnpm build:studio` output contains no process runner. A static deployment can preview a plan and download the YAML for CLI execution. To serve live runs, use the [Build Output API](https://vercel.com/docs/build-output-api/primitives) artifact with its Node function. A static ZIP alone cannot execute these tests.
+Connect the GitHub repository to the existing project. Select the repository root (`./`), the **Other** framework preset and Node 24.x. Clear any dashboard overrides for the build command, install command and output directory. The root [vercel.json](../vercel.json) pins the install and builds Studio together with the signed function. Vercel detects [Build Output API](https://vercel.com/docs/build-output-api/primitives) output automatically. Publishing only `dist/studio` leaves the editor and recordings available but returns 404 on signed runs.
+
+1. Keep the preview protected. Before public use, review project usage limits and configure a [firewall limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on POST requests to `/api/playground`. A starting point is 10 requests per client IP per minute. Review pricing before enabling any paid features.
+2. In **Settings → Environment Variables**, set `PERMITLAB_PLAYGROUND_ORIGIN` for Production to `https://permitlab.vercel.app`. Use the exact public origin, without a path or trailing slash. For Preview, use a separate value scoped to the branch under review, matching its stable HTTPS branch URL. The browser must use that same URL. [Variable changes](https://vercel.com/docs/environment-variables) apply on the next deployment.
+3. Push the branch. In the preview build log, check for `Packaged handler verified` and confirm that the deployment lists `/api/playground` as a function. If you needed the first deployment to get the branch URL, set the Preview value and redeploy that branch.
+4. Open `/#playground`. With the sample limits, check **Find a failing payment**, **Try another case**, **Fix limit to 5 XLM & rerun**, then **Compare before and after**. Expect two different failures followed by a pass and exit 0. Confirm the ZIP opens. After owner approval and production deployment, repeat in a signed-out browser on the production domain.
+
+| Response from `/api/playground` | What to check |
+| --- | --- |
+| Vercel 404 | Confirm the deployment includes the function. Check the root directory, branch and build log. |
+| 503 with `runner_unavailable` | Check the exact hostname, environment variable scope and whether the deployment was created after the change. |
+| 405 with `Allow: POST` on a browser GET | The route is present and accepts POST. Run the Playground to verify signed execution. |
+| 200 on POST | Confirm that Studio verifies the report and displays the expected verdict. |
+
+## Prebuilt preview from Linux
 
 1. Use a clean Linux x64 checkout and a fresh output directory. Run `pnpm build:playground` to produce `.vercel/output`, then `node scripts/check-playground.mjs`. The check exercises the bundled handler and binary over loopback. It also verifies the disabled state. Keep the executable mode when transferring the artifact. The runtime must support the Linux x64 binary, glibc 2.34 or newer and libgcc.
-2. Keep a protected preview while reviewing. Configure a [Vercel firewall limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on POST requests to `/api/playground`. A starting point is 10 requests per client IP per minute. Review the project's aggregate usage limits before enabling public traffic. Regional counters and per-worker limits do not set a global budget.
-3. Choose a stable preview hostname. Set the runtime variable `PERMITLAB_PLAYGROUND_ORIGIN` to the exact HTTPS origin, for example `https://preview.example.org`, with no trailing slash. An unset or different host returns 503. This is a browser origin check. It cannot authenticate clients.
-4. From a project linked to the intended preview, use the [Vercel CLI prebuilt deployment](https://vercel.com/docs/cli/deploy) command `vercel deploy --prebuilt` after owner approval. Confirm the selected preview environment and domain. Rebuild on a clean checkout whenever the source revision changes.
-5. Check the actual origin in a browser. Reproduce both outcomes in the table, open the ZIP, check response headers and verify that the function can execute its binary. If a platform blocks process execution, keep the static site available and run `pnpm playground` locally.
+2. Apply the same origin and usage controls as for a Git deployment. The origin check cannot authenticate clients. Regional counters and per-worker limits do not set a global budget.
+3. From a project linked to the intended preview, use the [Vercel CLI prebuilt deployment](https://vercel.com/docs/cli/deploy) command `vercel deploy --prebuilt` after owner approval. Rebuild from a clean checkout when the source revision changes. Repeat the browser checks above.
 
 The endpoint accepts compact JSON up to 1 KiB with a three-second body deadline. A worker admits at most two concurrent runs and 30 starts in a rolling minute. The native child receives no application environment secrets and has a 32 KiB output limit. Its time limit is six seconds on Linux or fourteen seconds for the local WSL launcher. The deployed function has a twelve-second deadline. Each runner is a subprocess with a fresh Soroban host. It shares the operating system with the service. Only the reviewed fixtures run. The application never downloads executable code at request time.
 

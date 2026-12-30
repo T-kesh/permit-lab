@@ -97,8 +97,13 @@ export async function startPlayground({ runner, port = 4174, commit = revision()
 export async function buildPlayground(directory = resolve(root, ".vercel/output")) {
   const commit = revision(true);
   await mkdir(directory, { recursive: true });
-  if ((await readdir(directory)).length)
-    throw new Error("Use a clean build directory for Playground.");
+  // Vercel writes builds.json before invoking a Git build. Leave its metadata
+  // alone, but never mix a previous deployment's assets or functions into ours.
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    if (entry.name === "builds.json" && entry.isFile()) continue;
+    if (entry.name === "diagnostics" && entry.isDirectory()) continue;
+    throw new Error(`Use a clean build directory for Playground. Found ${entry.name}.`);
+  }
   const files = await buildStudio();
   for (const [name, data] of files) {
     const path = join(directory, "static", name);
