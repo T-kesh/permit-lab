@@ -58,7 +58,7 @@ let selected = 0,
 const get = (i: number) => reports[i];
 const q = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const btn = (id: string, title: string, primary = false) =>
-  `<button id="${id}" class="${primary ? "primary" : ""}">${id === "save" || id === "export" ? glyph("download") : id === "copyhash" ? glyph("copy") : id === "verify" ? icon(4) : ""}${title}</button>`;
+  `<button id="${id}" class="${primary ? "primary" : ""}">${id === "save" || id === "export" ? glyph("download") : id === "copyhash" ? glyph("copy") : ""}${title}</button>`;
 const on = (id: string, fn: () => void) => q(id)?.addEventListener("click", fn);
 const status = '<p id="feedback" role="status" aria-live="polite"></p>';
 function feedback(message: string, error = false) {
@@ -317,6 +317,11 @@ function runPage() {
   const valid = passed === r.results.length;
   const exceeded = BigInt(r.fixtureLimit) > BigInt(r.spec.limit);
   const mark = valid ? "success" : "failure";
+  const verdicts = [...new Set(r.results.map((result) => result.verdict))];
+  const filters =
+    verdicts.length > 1
+      ? `<label>Filter<select id="filter"><option value="all">All results</option>${verdicts.map((v) => `<option ${v === filter ? "selected" : ""} value="${v}">${v}</option>`).join("")}</select></label>`
+      : "";
   return `${context()}
  <section class="run-overview"><div class="stats">
  <div><span>Required checks</span><strong class="${mark}"><span class="symbol ${mark}">${glyph(valid ? "check" : "cross")}</span>${passed} of ${r.results.length} passed</strong></div>
@@ -324,14 +329,13 @@ function runPage() {
  <div><span>Test account limit</span><strong${exceeded ? ' class="failure"' : ""}>${money(r.fixtureLimit)} <small>XLM</small></strong></div>
  </div>
  ${runAdvice(r)}
- <div class="section-heading"><h2>Payment sequence</h2><label>Filter<select id="filter">${["all", "PASS", "FAIL", "INCONCLUSIVE", "UNSUPPORTED", "ERROR"].map((v) => `<option ${v === filter ? "selected" : ""} value="${v}">${v === "all" ? "All results" : v}</option>`).join("")}</select></label></div>
+ <div class="section-heading"><h2>Payment sequence</h2>${filters}</div>
  <div class="grid-head"><span>Scenario</span><span>Amount</span><span>Expected</span><span>Observed</span><span>Result</span></div>
- <div class="rows">${
-   r.results
-     .filter((i) => filter === "all" || filter === i.verdict)
-     .map((i) => {
-       const o = i.observation;
-       return `<details data-scenario="${esc(i.id)}"><summary>
+ <div class="rows">${r.results
+   .filter((i) => filter === "all" || filter === i.verdict)
+   .map((i) => {
+     const o = i.observation;
+     return `<details data-scenario="${esc(i.id)}"><summary>
  <span class="case"><b>${esc(i.id)}</b><small>${prettyMode(o?.mode)}</small></span><code>${o ? `${money(o.amount)} XLM` : "—"}</code>
  <span class="expected"><small>Expected</small>${esc(i.expected)}</span><span class="observed"><small>Observed</small>${esc(o?.observed ?? "unknown")}</span>${pill(i.verdict)}${glyph("down", 16)}</summary>
  <div class="details"><p>${esc(i.reason)}</p>
@@ -352,10 +356,8 @@ function runPage() {
      : ""
  }
  </div></details>`;
-     })
-     .join("") ||
-   '<div class="details"><p>No payments match your filter.</p><button id="clear">Clear filters</button></div>'
- }</div>
+   })
+   .join("")}</div>
  <div class="panel-foot"><span>Expand a payment to check balances.</span><a href="#evidence">Review evidence</a></div></section>
  <div class="actions"><a class="button primary" href="#compare">Compare runs</a><a href="#guide">Reproduce with the CLI</a></div>`;
 }
@@ -376,8 +378,7 @@ function runAdvice(report: Report) {
 }
 // Only suggest another report when the engine can compare it. A saved
 // copy of the candidate has the same digest, even under a different name.
-function compareSelected() {
-  candidate = selected;
+function suggestBaseline() {
   const current = get(candidate);
   const matches = (report: Report) =>
     report.hash !== current.hash && compare(report, current).compatible;
@@ -385,18 +386,20 @@ function compareSelected() {
 }
 
 function comparePage() {
-  const controls = `<p>The baseline comes first. The candidate is the run under review. Swap runs to reverse the comparison. Import other reports from <a href="#run">Test run</a>.</p>
- <div class="actions context">${field("baseline", "Baseline", base)}${field("candidate", "Candidate", candidate)}${btn("compare", "Compare runs", true)}${btn("swap", "Swap runs")}</div>`;
-  if (base < 0 || candidate < 0) {
-    return `${controls}<section id="comparison"><h2>Choose a ${base < 0 ? "baseline" : "candidate"}</h2><p>Select another compatible run or <a href="#run">import a second report</a>. Match the specification, seed and execution environment.</p></section>${status}`;
+  const canSwap = base >= 0 && get(base).hash !== get(candidate).hash;
+  const controls = `<p>Studio compares reports offline. The baseline is your reference. The candidate is the run you’re checking.</p>
+ <div class="actions context">${field("baseline", "Baseline", base)}${field("candidate", "Candidate", candidate)}
+ <div class="actions">${file("report-file", "Import baseline")}${canSwap ? btn("swap", "Swap runs") : ""}</div></div>${status}`;
+  if (base < 0) {
+    return `${controls}<section id="comparison"><h2>No matching baseline loaded</h2><p>Import a report with the same specification, seed and environment, or choose Raised cap as the candidate to try the example.</p></section>`;
   }
   if (get(base).hash === get(candidate).hash) {
-    return `${controls}<section id="comparison"><h2>Both selections are the same report</h2><p>The report hashes match. Choose a different run to check for changes.</p></section>${status}`;
+    return `${controls}<section id="comparison"><h2>Both selections are the same report</h2><p>The report hashes match. Choose a different run to check for changes.</p></section>`;
   }
   const diff = compare(get(base), get(candidate));
   return `${controls}
- <section id="comparison"><h2>${!diff.compatible ? "Incompatible runs" : diff.exitCode === 2 ? "Candidate failed a required check" : "All candidate checks passed"}</h2>
- ${diff.compatible ? `<p class="comparison-summary">${diff.exitCode === 2 ? "Block this release. A required payment check failed." : diff.changes.some((c) => c.kind === "resolved") ? "The candidate fixed the failing payment check. Both runs used the same rules." : "The candidate met every expectation in this sequence."}</p>` : ""}
+ <section id="comparison"><h2>${!diff.compatible ? "Incompatible runs" : diff.exitCode === 2 ? "Hold this release. The candidate failed a required check" : "All candidate checks passed"}</h2>
+ ${diff.compatible && diff.exitCode === 0 && diff.changes.some((c) => c.kind === "resolved") ? "<p>The candidate fixed a failing check under the same rules.</p>" : ""}
  ${diff.compatible && diff.exitCode === 2 ? runAdvice(get(candidate)) : ""}
  <div class="compare-caps">${[base, candidate]
    .map(
@@ -415,31 +418,40 @@ function comparePage() {
    .join("")}</div>
  <div class="panel-foot"><span>${esc(names[base])} → ${esc(names[candidate])}</span><code>Exit ${diff.exitCode}</code></div>
  ${diff.warnings.map((w) => `<p class="wait">${esc(w)}</p>`).join("")}
- ${diff.changes.map((c) => `<div class="change"><b class="${c.kind === "regression" ? "problem" : c.kind === "resolved" ? "ok" : ""}">${esc(c.kind)}</b><div>${c.kind === "configuration" ? "" : mono(c.id)}<p>${c.kind === "configuration" ? `The cap changed from ${money(get(base).fixtureLimit)} to ${money(get(candidate).fixtureLimit)} XLM.` : esc(c.detail)}</p></div></div>`).join("") || (diff.compatible ? "No changes detected." : "")}</section>${status}`;
+ ${diff.changes.map((c) => `<div class="change"><b class="${c.kind === "regression" ? "problem" : c.kind === "resolved" ? "ok" : ""}">${esc(c.kind)}</b><div>${c.kind === "configuration" ? "" : mono(c.id)}<p>${c.kind === "configuration" ? `The cap changed from ${money(get(base).fixtureLimit)} to ${money(get(candidate).fixtureLimit)} XLM.` : esc(c.detail)}</p></div></div>`).join("") || (diff.compatible ? "No changes detected." : "")}</section>`;
 }
 function evidencePage() {
   const r = get(selected),
     id = r.run.identity;
-  return `${context()}<div class="actions">${btn("verify", "Verify evidence", true)}${btn("copyhash", "Copy hash")}</div>
- <p>Check the file’s integrity and recalculate its verdicts on this device. This cannot identify the author or confirm a transaction.</p>
- <div class="verification"><div><b>Report check</b><span id="file-check">Verified on load</span></div><div><b>Network confirmation</b><span>${r.environment === "testnet" ? "Not checked · use the CLI" : "Local run · no network transaction"}</span></div></div>
- <dl>${pair("Methods", Array.from(new Set(r.run.steps.map((o) => o.mode))).join(", "))}${pair("SHA-256", r.hash)}${pair("Spec digest", r.specHash)}${pair("Git revision", r.commit)}${pair("Captured", r.capturedAt)}${pair("Account", id.account)}${pair("Policy", id.policy)}${pair("Verifier", id.verifier)}${pair("Account WASM", id.hashes.account)}${pair("Policy WASM", id.hashes.policy)}${pair("Verifier WASM", id.hashes.verifier)}${pair("Seed", r.seed ?? "None")}</dl>
- ${r.run.steps.map((o) => (o.hash ? `<a class="tx" href="https://stellar.expert/explorer/testnet/tx/${o.hash}">View Testnet transaction ↗ ${mono(o.hash)}</a>` : "")).join("")}
- ${r.environment === "testnet" ? "<p>The denial was simulated. Use the CLI to check confirmed transactions separately. The explorer link shares the transaction hash with Stellar Expert.</p>" : ""}`;
+  const methods = [...new Set(r.run.steps.map((o) => prettyMode(o.mode)))];
+  const testnet = r.environment === "testnet";
+  return `${context()}
+ <div class="verification"><div><b>Report check</b><span id="file-check">Integrity and verdicts verified offline</span></div><div><b>Network confirmation</b><span>${testnet ? "Not checked · use the CLI" : "Local run · no network transaction"}</span></div></div>
+ <p>Studio checks each report when it loads. This cannot identify the author or confirm a transaction.</p>
+ ${
+   testnet
+     ? `${r.run.steps.map((o) => (o.hash ? `<a class="tx" href="https://stellar.expert/explorer/testnet/tx/${o.hash}">View Testnet transaction ↗ ${mono(o.hash)}</a>` : "")).join("")}
+ <p>Only submitted transactions have explorer links. Simulations stay off the ledger. Opening a link shares the transaction hash with Stellar Expert.</p>`
+     : ""
+ }
+ <section class="report-info">
+ <div class="flex"><h2>Report details</h2>${btn("copyhash", "Copy hash")}</div>
+ <dl>${pair("SHA-256", r.hash)}${pair("Methods", methods.join(", "))}${pair("Captured", r.capturedAt)}${r.seed === null ? "" : pair("Seed", r.seed)}</dl>
+ <details class="terms"><summary>Contract addresses, hashes and revision</summary>
+ <dl>${pair("Spec digest", r.specHash)}${pair("Git revision", r.commit)}${pair("Account", id.account)}${pair("Policy", id.policy)}${pair("Verifier", id.verifier)}${pair("Account WASM", id.hashes.account)}${pair("Policy WASM", id.hashes.policy)}${pair("Verifier WASM", id.hashes.verifier)}</dl></details></section>`;
 }
 function snippet(label: string, cmd: string) {
   return `<section class="snippet"><div class="flex"><strong>${esc(label)}</strong><button data-copy>Copy command</button></div><pre>${esc(cmd)}</pre></section>`;
 }
 
 function specPage() {
-  return `<p>Define the rule you expect the wallet to enforce. Quote XLM amounts in YAML or JSON. Your draft stays in this tab and never changes the test account or a saved report. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
+  return `<p>Set the expected decisions in YAML or JSON. Quote XLM amounts. Edits stay in this tab and leave saved reports unchanged. <a href="${repo}/blob/HEAD/docs/spec.md">Field guide</a></p>
  <div class="actions">${btn("validate", "Validate spec", true)}${file("spec-file", "Import spec", ".yaml,.yml,.json")}${btn("export", "Download spec")}</div>${status}
  <div class="editor-grid"><label><span class="pane-heading">${glyph("file")}permit.yaml</span><textarea id="spec-editor" spellcheck="false" autocomplete="off">${esc(draft)}</textarea></label>
  <div id="preview"></div></div>
- <p>Studio can check your rule against saved payments. For fresh payments, use the <a href="#playground">playground</a> for simple spending limits or run your full draft with the CLI. First time? Follow the <a href="#guide">local testing guide</a>.</p>
+ <p>For fresh payments, try a simple limit in the <a href="#playground">Playground</a> or run the full draft with the <a href="#guide">local testing guide</a>.</p>
  <section id="draft-run" hidden>
- <h2>Check this draft in Studio</h2>
- <p>Switch between the 5 and 6 XLM test accounts to check the same rule against two recorded runs. Your draft stays in this tab.</p>
+ <h2>Check against recorded payments</h2>
  <div class="fixture-options draft-controls">
    <label>Test account limit<select id="fixture-cap"></select></label>
    <span id="cap-note"></span>
@@ -484,28 +496,29 @@ function guide() {
   return `<h2>How do I test my wallet?</h2>
  <div class="guide-playground"><p><strong>Try a signed payment test</strong>Set a budget and see how an isolated Soroban account handles your payments. No wallet connection needed.</p><a class="button primary" href="#playground">${glyph("lab")}Open playground</a></div>
  <div class="guide-paths">
- <div><a href="#inspect">Inspect my Testnet account ↗</a><p>Enter a public OpenZeppelin 0.8.0 contract address. Review the signers, spending limit and window. This is a read-only check.</p></div>
- <div><a href="#spec">Test my spending rule ↗</a><p>Describe what your signer should be allowed to spend. Use the CLI to run signed payments against an isolated test account. Your own wallet is untouched.</p></div></div>
- <p>For a custom wallet implementation, the isolated test exercises the supported OpenZeppelin policy only. Testing another contract’s behavior requires a <a href="${repo}/blob/HEAD/docs/stellar-adapter.md">compatible adapter</a>. Never enter a private key.</p>
+ <div><a href="#inspect">Inspect my Testnet account ↗</a><p>Enter a public contract address for a read-only check of signers, the limit and spending window.</p></div>
+ <div><a href="#spec">Test my spending rule ↗</a><p>Write the rule in PermitSpec. Run signed payments on an isolated test account with the CLI.</p></div></div>
+ <p>Tests cover the OpenZeppelin 0.8.0 policy. Other implementations need a <a href="${repo}/blob/HEAD/docs/stellar-adapter.md">compatible adapter</a>. Never enter a private key.</p>
  <h2>Replay the example</h2>
  <p>Follow the <a href="#demo">guided example</a> or run the <a href="${npmPackage}">CLI from npm</a> with Node 24.12 or later in the 24 series. In Windows PowerShell, use <code>npx.cmd</code> if scripts are blocked.</p>
  ${snippet("Run the packaged demo", "npx permitlab demo")}
  <p>After the download, the demo checks two recordings offline. Expect <b>FAIL</b> when the wallet approves an extra stroop and <b>PASS</b> when it blocks the same payment. You can replay both without a wallet or local runner.</p>
- <h2>Quickstart from source</h2><p>Clone <a href="${repo}">the repository ↗</a> and open its root directory. Tested with Node 24.22.1, npm 11.19.1 and pnpm 12.21.0.</p>
+ <h2>Run your own checks with npm</h2><p>Install the CLI in your Node project. Follow the <a href="${runnerSetup}">v0.1.0 runner setup</a>, including checksum and WSL instructions. Choose <b>Installed npm package</b> in <a href="#spec">PermitSpec</a> to generate the command.</p>
+ ${snippet("Install the CLI in your project", installCli)}
+ <details class="terms setup"><summary>Quickstart from source</summary><div><p>Clone <a href="${repo}">the repository ↗</a> and open its root directory. Tested with Node 24.22.1, npm 11.19.1 and pnpm 12.21.0.</p>
  ${snippet("Install the workspace", "pnpm install --frozen-lockfile --ignore-scripts\nnpm ci --prefix scripts/deploy-testnet --ignore-scripts --no-audit --no-fund")}
  ${snippet("Validate expectations", `${cli} validate examples/payment-account/permit.yaml`)}
- <p>As in <a href="#compare">Compare</a>, the baseline comes first and the candidate comes second. Run each command separately. Exit 2 is intentional here. It shows the test caught the extra approval.</p>
+ <p>Run each <a href="#compare">comparison</a> separately, baseline first. Exit 2 flags the extra approval.</p>
  ${snippet("Catch the regression · 5 → 6 XLM · Exit 2", `${cli} diff ${demo}/corrected.json ${demo}/raised.json`)}
  ${snippet("Confirm the correction · 6 → 5 XLM · Exit 0", `${cli} diff ${demo}/raised.json ${demo}/corrected.json`)}
  ${snippet("Verify a saved report", `${cli} verify ${demo}/testnet.json`)}
- <h2>Run your own checks</h2><p>For fresh signed payments in your own Node project, install the CLI and follow the <a href="${runnerSetup}">v0.1.0 runner setup</a>, including checksum and WSL instructions. Choose <b>Installed npm package</b> in <a href="#spec">PermitSpec</a> to generate the command.</p>
- ${snippet("Install the CLI in your project", installCli)}
- <p>From source, <a href="${repo}/tree/HEAD/runners/soroban-local">build the local runner</a> and save the validated draft as <code>permit.yaml</code> in the repository root. On Windows, follow the <a href="${repo}#signed-local-execution">WSL instructions</a>.</p>
+ <p>For fresh payments, <a href="${repo}/tree/HEAD/runners/soroban-local">build the local runner</a> and save the validated draft as <code>permit.yaml</code> in the repository root. On Windows, follow the <a href="${repo}#signed-local-execution">WSL instructions</a>.</p>
  ${snippet("Run the downloaded draft", `${cli} test permit.yaml --out run.json`)}
- <p>The CLI signs locally so the browser never handles keys. The test account defaults to a 5 XLM limit. To reproduce the failure on the sample, set <code>--fixture-limit 60000000</code> for 6 XLM in stroops. Restore <code>--fixture-limit 50000000</code> to fix it. Keep the intended rule in PermitSpec unchanged.</p>
+ <p>The test account defaults to 5 XLM. To reproduce the failure on the sample, set <code>--fixture-limit 60000000</code> for 6 XLM in stroops. Restore <code>--fixture-limit 50000000</code> to fix it. Keep the intended rule in PermitSpec unchanged.</p>
  <p>Use a new output filename each time. In <a href="#run">Test run</a>, choose <b>Import report</b> and open <code>run.json</code>. Choose <b>Compare runs</b> to see what changed against a compatible baseline.</p>
+ </div></details>
  <details class="terms"><summary>Payment test glossary</summary><dl>${pair("Stroop", "The smallest unit of XLM, equal to 0.0000001 XLM.")}${pair("Fixture", "An isolated test account with a known starting balance and spending limit.")}${pair("Ledger", "A numbered update to Stellar’s shared record. Spending windows count these updates.")}${pair("Enforced simulation", "A signed authorization check with the actual rules applied. The payment is never submitted.")}</dl></details>
- <p>Read the <a href="${repo}/blob/HEAD/docs/ci.md">GitHub Actions guide</a> for an example of a signed regression check. Only isolated fixtures support execution. Passing checks cover the tested sequence. They cannot guarantee account security.</p>${status}`;
+ <p>Use the <a href="${repo}/blob/HEAD/docs/ci.md">GitHub Actions guide</a> to block regressions. A passing test covers only the payments you checked.</p>${status}`;
 }
 function download(name: string, body: string) {
   const link = document.createElement("a");
@@ -522,11 +535,6 @@ function events() {
       fn((event.target as HTMLSelectElement).value),
     );
   }
-  on("clear", () => {
-    filter = "all";
-    render();
-    q("filter").focus();
-  });
   select("filter", (v) => {
     filter = v;
     render();
@@ -538,48 +546,36 @@ function events() {
     render();
     q("selected").focus();
   });
-  const choices = () => {
-    base = Number(q<HTMLSelectElement>("baseline").value);
-    candidate = Number(q<HTMLSelectElement>("candidate").value);
-  };
-  for (const id of ["baseline", "candidate"])
-    select(id, () => {
-      choices();
-      q("comparison").hidden = true;
-      feedback("Select Compare runs to update the results.");
-    });
-  function compareChoices(swap: boolean) {
-    choices();
-    if (swap) [base, candidate] = [candidate, base];
+  function refreshComparison(focus: "baseline" | "candidate" | "swap") {
     render();
-    q(swap ? "swap" : "compare").focus();
+    q(focus).focus({ preventScroll: true });
     const headline = q("comparison").querySelector("h2")?.textContent;
     q("feedback").className = "announcement";
-    q("feedback").textContent = `${swap ? "Runs swapped. " : ""}${headline}.`;
+    q("feedback").textContent = `${focus === "swap" ? "Runs swapped. " : ""}${headline}.`;
   }
-  on("compare", () => compareChoices(false));
-  on("swap", () => compareChoices(true));
+  select("baseline", (value) => {
+    base = Number(value);
+    refreshComparison("baseline");
+  });
+  select("candidate", (value) => {
+    candidate = Number(value);
+    if (base < 0) suggestBaseline();
+    refreshComparison("candidate");
+  });
+  on("swap", () => {
+    [base, candidate] = [candidate, base];
+    refreshComparison("swap");
+  });
   on("save", () =>
     download(
       `permitlab-${get(selected).hash.slice(0, 10)}.json`,
       JSON.stringify(get(selected), null, 2),
     ),
   );
-  on("verify", async () => {
-    try {
-      await verifyReport(JSON.stringify(get(selected)));
-      if (active()) {
-        q("file-check").textContent = "Rechecked offline";
-        feedback("Integrity and verdicts verified offline. Network references were not checked.");
-      }
-    } catch {
-      if (active()) feedback("Evidence verification failed.", true);
-    }
-  });
   const copy = async (t: string) => {
     try {
       await navigator.clipboard.writeText(t);
-      if (active() && view !== "spec") feedback("Copied to clipboard.");
+      if (active() && view === "evidence") feedback("Report hash copied.");
       return true;
     } catch {
       if (active()) feedback("Copy unavailable. Select the text to copy it.", true);
@@ -648,7 +644,7 @@ function events() {
       feedback(`Valid PermitSpec · ${spec.steps.length} steps`);
       if (!local.unsupported) prepareDraftRun(hash, spec);
       q("preview").innerHTML =
-        `<h2>Local plan</h2>${local.unsupported ? `<p class="wait">${esc(local.unsupported)}</p>` : `<p class="small">${money(spec.limit)} XLM limit · ${spec.windowLedgers.toLocaleString("en-US")} ledgers</p>${spec.steps.map((s) => `<div class="plan-step"><div class="flex"><b>${esc(s.id)}</b><small>Expect ${esc(s.expected)}</small></div><p>${esc(s.actor)} · ${esc(s.action)} ${money(s.amount)} XLM</p></div>`).join("")}`}<p class="small">Spec digest</p>${mono(hash)}`;
+        `<h2>Local plan</h2>${local.unsupported ? `<p class="wait">${esc(local.unsupported)}</p>` : `<p class="small">${money(spec.limit)} XLM limit · ${spec.windowLedgers.toLocaleString("en-US")} ledgers</p>${spec.steps.map((s) => `<div class="plan-step"><div class="flex"><b>${esc(s.id)}</b><small>Expect ${esc(s.expected)}</small></div><p>${esc(s.actor)} · ${esc(s.action)} ${money(s.amount)} XLM</p></div>`).join("")}`}<details class="terms"><summary>Spec digest</summary>${mono(hash)}</details>`;
     } catch (e) {
       if (active()) {
         const error = e instanceof Error ? e.message : "Invalid specification";
@@ -702,16 +698,32 @@ function events() {
             "This report does not match the validated draft and local test account limit. Check the selected limit or use Test run to open an unrelated report.";
           return;
         }
-        if (reports.length - fresh.size >= 24) throw Error();
-        selected = reports.push(report) - 1;
+        if (reports.length - fresh.size >= 24) {
+          const message =
+            "This tab holds up to 20 imported reports. Open a new tab to import more.";
+          if (view === "spec") q("draft-note").textContent = message;
+          else feedback(message, true);
+          return;
+        }
+        const imported = reports.push(report) - 1;
         names.push(`Imported · ${report.hash.slice(0, 10)}`);
+        if (view === "compare") {
+          base = imported;
+          refreshComparison("baseline");
+          return;
+        }
+        selected = imported;
         filter = "all";
         if (view === "spec") {
           location.hash = "#run";
           return;
         }
         render();
-        feedback("Report imported. Integrity and verdicts verified offline.");
+        feedback(
+          view === "evidence"
+            ? "Report imported."
+            : "Report imported. Integrity and verdicts verified offline.",
+        );
       } catch (error) {
         if (active() && view === "spec" && id === "report-file") {
           q("draft-note").textContent =
@@ -723,8 +735,8 @@ function events() {
             id === "spec-file"
               ? "Could not import the spec. Maximum size is 64 KiB."
               : error instanceof Error && error.message === "Report checksum mismatch."
-                ? "Report checksum mismatch. Choose the original report."
-                : "Report rejected. Choose a valid PermitLab report up to 256 KiB. The previous run remains selected.",
+                ? "Report checksum mismatch. Selection unchanged. Choose the original report."
+                : "Report rejected. Selection unchanged. Choose a valid PermitLab report up to 256 KiB.",
             true,
           );
       } finally {
@@ -798,17 +810,12 @@ function render() {
     return;
   }
   const route = view as keyof typeof nav;
-  const report = get(selected);
-  const source = `${reportSource(selected)} · ${report.environment === "local" ? "Local Soroban" : "Stellar Testnet"}`;
-  const context = {
-    playground: "Isolated test account · No wallet needed",
-    inspect: "Stellar Testnet · Read-only",
-    spec: "Draft in this tab",
-    run: source,
-    evidence: source,
-    compare: "Offline comparison",
-    guide: "No wallet needed",
-  };
+  const environment =
+    route === "playground"
+      ? "Isolated test account · No wallet needed"
+      : route === "inspect"
+        ? "Stellar Testnet · Read-only"
+        : "";
   const pages = {
     run: runPage,
     spec: specPage,
@@ -819,8 +826,8 @@ function render() {
     playground: playgroundPage,
   };
   document.title = `${nav[route]} · PermitLab`;
-  root.innerHTML = `<div class="shell"><button id="skip">Skip to results</button><aside>${brand}<div class="nav-label">Workspace</div>
- <nav><a class="play-link" href="#playground" ${view === "playground" ? 'aria-current="page"' : ""}>${glyph("lab", 19)}Playground</a>${Object.entries(
+  root.innerHTML = `<div class="shell"><button id="skip">Skip to content</button><aside>${brand}
+ <nav aria-label="Workspace"><a class="play-link" href="#playground" ${view === "playground" ? 'aria-current="page"' : ""}>${glyph("lab", 19)}Playground</a>${Object.entries(
    nav,
  )
    .filter(([id]) => id !== "playground")
@@ -830,8 +837,8 @@ function render() {
    )
    .join("")}</nav>
  <a href="${repo}" class="source">GitHub ↗</a></aside>
- <main><div class="flex bar"><div class="crumb">${glyph("lab", 18)} Payment account <span>/</span> <b>${nav[route]}</b></div><span class="small">${glyph("network", 15)} ${context[route]}</span></div>
- <article><h1 tabindex="-1">${nav[route]}</h1>${pages[route]()}</article></main></div>`;
+ <main><article><div class="flex page-heading"><h1 tabindex="-1">${nav[route]}</h1>
+ ${environment ? `<span class="small">${glyph("network", 15)} ${environment}</span>` : ""}</div>${pages[route]()}</article></main></div>`;
   on("skip", () => root.querySelector("h1")?.focus());
   if (view === "playground") disposePlayground = mountPlayground(selectTrial, money);
   else events();
@@ -848,8 +855,10 @@ try {
       filter = "all";
     }
     if (location.hash === "#compare") {
-      if (view === "run" || view === "evidence") compareSelected();
-      else if (view === "home") {
+      if (view === "run" || view === "evidence") {
+        candidate = selected;
+        suggestBaseline();
+      } else if (view === "home") {
         base = 1;
         candidate = 2;
       }

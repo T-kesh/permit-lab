@@ -228,9 +228,11 @@ test("an unsupported protocol stops inspection before contract reads", async ({ 
 
 test("imported raised-cap results filter by actual verdict", async ({ page }) => {
   await page.goto("/#run");
+  await expect(page.locator("#filter")).toHaveCount(0);
   await page.locator("#report-file").setInputFiles(fixture("raised.json"));
   await expect(page.getByRole("main")).toContainText(/local/i);
   const select = page.locator("#filter");
+  await expect(select.locator("option")).toHaveText(["All results", "PASS", "FAIL"]);
   await select.selectOption("FAIL");
   const main = page.getByRole("main");
   await expect(main).toContainText("over-by-one");
@@ -240,14 +242,29 @@ test("imported raised-cap results filter by actual verdict", async ({ page }) =>
   await expect(main).not.toContainText("over-by-one");
 });
 
+test("changing either report refreshes the comparison and preserves keyboard focus", async ({
+  page,
+}) => {
+  await page.goto("/#compare");
+  await expect(page.locator("#compare")).toHaveCount(0);
+  await page.selectOption("#candidate", "1");
+  await expect(page.locator("#candidate")).toBeFocused();
+  await expect(page.locator("#feedback")).toContainText("same report");
+  await expect(page.locator("#swap")).toHaveCount(0);
+  await page.selectOption("#candidate", "2");
+  await expect(page.locator("#comparison")).toContainText("Exit 2");
+  await expect(page.locator("#swap")).toBeVisible();
+  await page.selectOption("#baseline", "0");
+  await expect(page.locator("#baseline")).toBeFocused();
+  await expect(page.locator("#comparison")).toContainText("Incompatible runs");
+});
+
 test("reversing the comparison changes a regression to a resolution", async ({ page }) => {
   await page.goto("/#compare");
-  await action(page, "Compare runs").click();
   const main = page.getByRole("main");
   await expect(main).toContainText("over-by-one");
   await expect(main).toContainText(/new.failure|regression/i);
   await action(page, "Swap runs").click();
-  await action(page, "Compare runs").click();
   await expect(main).toContainText(/resolved|resolution/i);
   await expect(main).toContainText("over-by-one");
 });
@@ -257,8 +274,8 @@ test("verify and export the seeded report without changing its contents", async 
   await page.locator("#report-file").setInputFiles(fixture("seed-42.json"));
   const report = JSON.parse(await readFile(fixture("seed-42.json"), "utf8"));
   await expect(page.getByRole("main")).toContainText(report.hash.slice(0, 8));
-  await action(page, "Verify evidence").click();
-  await expect(page.getByRole("main")).toContainText(/verified|match|valid/i);
+  await expect(page.locator("#file-check")).toContainText("verified offline");
+  await expect(page.locator(".source-line")).toContainText("Imported report");
   expect(JSON.parse(await download(page, "Download report"))).toEqual(report);
 });
 
@@ -316,6 +333,7 @@ test("a changed draft stays separate from the example and requires new validatio
 
 test("Open Studio follows the visible receipt and clears an old filter", async ({ page }) => {
   await page.goto("/#run");
+  await page.selectOption("#selected", "2");
   await page.selectOption("#filter", "PASS");
   await link(page, "PermitLab").click();
   await action(page, "Try 6 XLM limit").click();
@@ -332,12 +350,45 @@ test("Compare runs carries the selected recording even without a matching baseli
   await page.selectOption("#selected", "3");
   await link(page, "Compare runs").click();
   await expect(page.locator("#candidate")).toHaveValue("3");
-  await expect(page.locator("#comparison")).toContainText("Choose a baseline");
+  await expect(page.locator("#comparison")).toContainText("No matching baseline loaded");
+  await expect(page.locator("#swap")).toHaveCount(0);
   await expect(page.locator("#comparison")).not.toContainText("Exit");
   await page.selectOption("#baseline", "0");
-  await action(page, "Compare runs").click();
   await expect(page.locator("#comparison")).toContainText("Incompatible runs");
   await expect(page.locator("#comparison")).not.toContainText("No changes detected");
+});
+
+test("a missing baseline is suggested when switching to an example with a match", async ({
+  page,
+}) => {
+  await page.goto("/#run");
+  await link(page, "Compare runs").click();
+  await expect(page.locator("#baseline")).toHaveValue("-1");
+  await page.selectOption("#candidate", "2");
+  await expect(page.locator("#baseline")).toHaveValue("1");
+  await expect(page.locator("#comparison")).toContainText("Exit 2");
+});
+
+test("importing a baseline keeps the candidate and Test run selection intact", async ({ page }) => {
+  await page.goto("/#run");
+  await page.selectOption("#selected", "2");
+  await link(page, "Compare runs").click();
+  const upload = page.getByLabel("Import baseline");
+  await upload.setInputFiles(fixture("corrected.json"));
+  await expect(page.locator("#baseline")).toHaveValue("4");
+  await expect(page.locator("#candidate")).toHaveValue("2");
+  await expect(page.locator("#comparison")).toContainText("Exit 2");
+  await upload.setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(page.locator("#feedback")).toContainText("Report rejected");
+  await expect(page.locator("#baseline")).toHaveValue("4");
+  await expect(page.locator("#candidate")).toHaveValue("2");
+  await expect(page.locator("#comparison")).toContainText("Exit 2");
+  await link(page, "Test run").click();
+  await expect(page.locator("#selected")).toHaveValue("2");
 });
 
 test("a new imported candidate replaces the previous comparison", async ({ page }) => {
@@ -359,7 +410,6 @@ test("a report and its reimport cannot be presented as independent checks", asyn
   await expect(page.locator("#candidate")).toHaveValue("4");
   for (const id of ["1", "4"]) {
     await page.selectOption("#baseline", id);
-    await action(page, "Compare runs").click();
     await expect(page.locator("#comparison")).toContainText("same report");
     await expect(page.locator("#comparison")).not.toContainText(/Exit 0|checks passed/);
   }
@@ -409,8 +459,9 @@ test("invalid amounts get practical guidance and the local guide uses the export
   await action(page, "Validate spec").click();
   await expect(page.locator("#feedback")).toContainText("quoted positive XLM amount");
   await link(page, "local testing guide").click();
+  await page.getByText("Quickstart from source", { exact: true }).click();
   await expect(page.getByRole("main")).toContainText("test permit.yaml --out run.json");
-  await page.locator(".terms summary").click();
+  await page.getByText("Payment test glossary", { exact: true }).click();
   await expect(page.locator(".terms dd").first()).toBeVisible();
 });
 
@@ -418,11 +469,17 @@ test("offline checks keep Testnet confirmation separate from local report integr
   page,
 }) => {
   await page.goto("/#evidence");
-  await action(page, "Verify evidence").click();
-  await expect(page.locator("#file-check")).toHaveText("Rechecked offline");
+  await expect(page.locator("#verify")).toHaveCount(0);
+  await expect(page.locator("#file-check")).toContainText("verified offline");
+  await expect(page.locator(".tx")).toBeVisible();
+  const hashes = page.locator(".report-info details dl");
+  await expect(hashes).toBeHidden();
+  await page.getByText("Contract addresses, hashes and revision", { exact: true }).click();
+  await expect(hashes).toBeVisible();
+  await expect(hashes).toContainText("Policy WASM");
   await expect(page.locator(".verification")).toContainText("Not checked");
   await page.selectOption("#selected", "1");
-  await expect(page.locator("#file-check")).toHaveText("Verified on load");
+  await expect(page.locator("#file-check")).toContainText("verified offline");
   await expect(page.locator(".verification")).toContainText("no network transaction");
   await expect(page.locator(".tx")).toHaveCount(0);
 });
@@ -450,7 +507,12 @@ test("the wallet guide distinguishes inspection and execution and orders both CL
     "href",
     "https://www.npmjs.com/package/permitlab",
   );
-  const commands = await page.locator(".snippet pre").allTextContents();
+  await expect(page.locator(".snippet pre:visible")).toHaveText([
+    "npx permitlab demo",
+    "npm install --save-exact permitlab@0.1.1",
+  ]);
+  await page.locator(".setup summary").click();
+  const commands = await page.locator(".snippet pre:visible").allTextContents();
   expect(commands[0]).toBe("npx permitlab demo");
   expect(commands).toContain("npm install --save-exact permitlab@0.1.1");
   expect(commands.filter((c) => c.includes(" diff "))).toEqual([
@@ -617,7 +679,8 @@ for (const width of [320, 375, 390, 428, 768, 1024, 1440]) {
     expect(fits).toBe(true);
     await page.getByRole("button", { name: "Testnet", exact: true }).click();
     await link(page, "Open recorded run").click();
-    await expect(page.locator("#filter")).toBeVisible();
+    await expect(page.locator(".stats")).toBeVisible();
+    await expect(page.locator("#filter")).toHaveCount(0);
     for (const [name, route] of views) {
       await page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
       await expect(page).toHaveURL(new RegExp(`#${route}$`));

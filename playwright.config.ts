@@ -10,6 +10,7 @@ const channel = existsSync("C:/Program Files/Google/Chrome/Application/chrome.ex
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  outputDir: "./test-results/studio",
   workers: 1,
   forbidOnly: true,
   timeout: 45000,

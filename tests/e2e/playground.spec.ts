@@ -5,17 +5,22 @@ import { parseSpec } from "../../packages/spec/index.ts";
 test("workspace labels describe the account or evidence without implying wallet access", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/#playground");
-  const context = page.locator(".bar > .small");
+  await expect(page.locator("h1")).toHaveCount(1);
+  const context = page.locator(".page-heading > .small");
   await expect(context).toHaveText("Isolated test account · No wallet needed");
+  await expect(context).toBeInViewport();
   await page.goto("/#inspect");
   await expect(context).toHaveText("Stellar Testnet · Read-only");
+  await expect(context).toBeInViewport();
   await page.goto("/#run");
-  await expect(context).toHaveText("Recorded · Stellar Testnet");
+  const source = page.locator(".source-line");
+  await expect(source).toContainText("Recorded example · Stellar Testnet");
   await page.selectOption("#selected", "2");
-  await expect(context).toHaveText("Recorded · Local Soroban");
+  await expect(source).toContainText("Recorded example · Local Soroban");
   await page.goto("/#evidence");
-  await expect(context).toHaveText("Recorded · Local Soroban");
+  await expect(source).toContainText("Recorded example · Local Soroban");
 });
 
 test("the playground previews expected decisions without claiming a signed result", async ({
