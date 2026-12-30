@@ -28,6 +28,8 @@ After [workspace setup](#how-to-run), run `pnpm playground` on this branch and o
 2. Choose **Fix limit to 5 XLM & rerun**. The same payment sequence now passes because the wallet blocks the last payment without changing balances.
 3. **Compare before and after** opens both reports. Save a receipt or export a ZIP containing the rule, evidence and a reproducible GitHub Actions workflow.
 
+To explore before fixing the limit, choose **Try another case**. The next test asks for 5.0000001 XLM in a single payment. Both examples expose the same spending error in different ways. **Restore my payments** brings back your original list.
+
 Each signed test starts a fresh isolated Soroban host with test identities. The public v0.1.0 demo remains a recorded walkthrough. [Playground setup and deployment](docs/playground.md) explains the supported fixture and hosting limits.
 
 ## 60-second walkthrough

@@ -19,15 +19,20 @@ The launcher checks the [v0.1.0 Linux x64 release](https://github.com/T-kesh/per
 
 | Budget | Wallet limit | Action | Result |
 | --- | --- | --- | --- |
-| 5 | 6 | Run signed test with 2 and 3.0000001 | The wallet allows both. The second exceeds the declared budget by one stroop. |
-| 5 | 6 | Find a failing payment | Two payments of 2.5 exhaust the intended budget. The last stroop is unexpectedly allowed. |
+| 5 | 6 | Run my payments with 2 and 3.0000001 | The wallet allows both. The second exceeds the declared budget by one stroop. |
+| 5 | 6 | Find a failing payment with the default list | Two payments of 2.5 exhaust the intended budget. The last stroop is unexpectedly allowed. |
+| 5 | 6 | Try another case | The wallet approves 5.0000001 XLM in one payment. The very first decision breaks the rule. |
 | 5 | 5 | Fix the limit and rerun the same list | The last payment is denied with code 3221. No balance or spending counter changes on that step. |
 | 4.2500001 | 4.25 | Find a failing payment | The wallet blocks the final stroop even though the budget allows it. |
 | 5 | 6 | Run a single payment of 1 | A pass covers that one payment. Try the boundary check to reveal the different limits. |
 
 The editor uses exact integer stroops. The expected budget and actual cap must each be positive and below 10 XLM. Enter one to eight positive payments with at most seven decimal places. All attempts together must fit the fixture's initial 10 XLM balance. The independent expectation model spends only on expected approvals.
 
-**Find a failing payment** replaces the list. It splits the smaller limit into two payments when possible, reaches that boundary and attempts one more stroop. Equal limits should pass. This is a focused check for a cap mismatch within one spending window. It does not search arbitrary contracts for vulnerabilities.
+**Run my payments** tests the list you entered. **Find a failing payment** keeps both limits and runs a different sequence. If your payments fit both limits and there is room for another payment, the finder first adds just enough to cross the lower limit by one stroop. If your list already exposes the mismatch, it tries a different way to reach it. Equivalent amounts such as 2.50 and 2.5 count as the same payment.
+
+**Try another case** runs one new sequence per click. The case number, strategy and amounts appear above the receipt. The available cases depend on the limits and the 10 XLM balance. For example, with limits of 2 and 3 XLM, one case tries a payment both rules should block, then checks whether the next request can still exceed the budget. Matching limits should pass every case. These checks cover a single spending window.
+
+**Restart search** returns to the first case after the last one. **Run these payments** repeats the current case. **Restore my payments** returns the original amounts without running a test or undoing a limit change. Editing the payment list yourself or choosing **Reset** clears the saved list.
 
 **Fix limit** changes only the disposable test account. Check the before and after reports, then correct the policy in your own implementation if appropriate. No personal wallet or deployed policy is changed.
 

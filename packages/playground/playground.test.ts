@@ -6,7 +6,14 @@ import { parse } from "yaml";
 import { plan } from "../engine/index.ts";
 import { createReport, type Report, verifyReport } from "../evidence/index.ts";
 import { digest, parseSpec } from "../spec/index.ts";
-import { boundaryTrial, exportRegression, prepareTrial, type Trial, trialYaml } from "./index.ts";
+import {
+  boundaryTrial,
+  exportRegression,
+  paymentCases,
+  prepareTrial,
+  type Trial,
+  trialYaml,
+} from "./index.ts";
 
 const base: Trial = { budget: "5", cap: "6", amounts: ["2", "3.0000001"] };
 const recording = (name: string): Promise<Report> =>
@@ -123,6 +130,54 @@ test("boundary generation hits the smaller limit exactly and adds one stroop", (
     assert.ok(spec.steps.slice(0, -1).every((s) => s.expected === "allow"));
     assert.deepEqual(parseSpec(trialYaml(trial)), spec);
   }
+});
+
+test("finder keeps a passing prefix, skips an equivalent draft and handles incomplete rows", () => {
+  const extend = paymentCases({ ...base, amounts: ["2", "1"] });
+  assert.deepEqual(extend[0]?.amounts, ["2", "1", "2.0000001"]);
+  const equivalent = paymentCases({ ...base, amounts: ["2.50", "2.5000000", "0.0000001"] });
+  assert.deepEqual(equivalent[0]?.amounts, ["5.0000001"]);
+  assert.ok(equivalent.every((c) => c.amounts.join(",") !== "2.5,2.5,0.0000001"));
+  assert.deepEqual(paymentCases({ ...base, amounts: [""] })[0]?.amounts, [
+    "2.5",
+    "2.5",
+    "0.0000001",
+  ]);
+  assert.throws(() => paymentCases({ ...base, cap: "10" }), /Wallet limit/);
+});
+
+test("finder produces distinct funded cases across equal, tiny, reversed and maximum limits", () => {
+  const limits = [
+    "0.0000001",
+    "0.0000002",
+    "0.0000003",
+    "0.1000001",
+    "4.25",
+    "5",
+    "6",
+    "9.9999999",
+  ];
+  for (const budget of limits)
+    for (const cap of limits) {
+      const draft = { ...base, budget, cap };
+      const cases = paymentCases(draft);
+      const seen = new Set([draft.amounts.join(",")]);
+      assert.ok(cases.length >= 2);
+      for (const probe of cases) {
+        const key = probe.amounts.join(",");
+        assert.ok(!seen.has(key), key);
+        seen.add(key);
+        const { spec, fixtureLimit } = prepareTrial({ ...draft, amounts: probe.amounts });
+        let actual = 0n;
+        const mismatch = spec.steps.some((step) => {
+          const next = actual + BigInt(step.amount);
+          const allowed = next <= BigInt(fixtureLimit);
+          if (allowed) actual = next;
+          return allowed !== (step.expected === "allow");
+        });
+        assert.equal(mismatch, budget !== cap, JSON.stringify({ budget, cap, key }));
+      }
+    }
 });
 
 // Read the central directory independently of the writer. Use Node's own CRC

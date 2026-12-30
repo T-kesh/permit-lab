@@ -72,12 +72,65 @@ test("mobile discovery detects a wallet that blocks an intended payment and hand
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const fixed = await signed(page, "#trial-fix");
   expect(fixed.results.every((r) => r.verdict === "PASS")).toBe(true);
+  await expect(page.locator("#trial-next")).toBeHidden();
+  await expect(page.locator("#trial-restore")).toBeVisible();
   const equal = await signed(page, "#trial-find");
-  expect(equal.run.steps[2].observed).toBe("deny");
-  expect(equal.results[2].verdict).toBe("PASS");
+  expect(equal.specHash).not.toBe(fixed.specHash);
+  expect(equal.run.steps.at(-1)?.observed).toBe("deny");
+  expect(equal.results.every((result) => result.verdict === "PASS")).toBe(true);
   await page.click("#trial-open");
-  await expect(page.locator(".stats")).toContainText("3 of 3 passed");
+  await expect(page.locator(".stats")).toContainText(
+    `${equal.results.length} of ${equal.results.length} passed`,
+  );
   await expect(page.locator("#selected option:checked")).toContainText("Playground");
+});
+
+test("a failing preset leads to distinct signed failures, a repeatable case and an unchanged correction", async ({
+  page,
+}) => {
+  await page.goto("/#playground");
+  const original = await signed(page, "#trial-run");
+  expect(original.results[1].verdict).toBe("FAIL");
+  const unique = new Set([original.specHash]);
+  for (let i = 1; i <= 6; i++) {
+    const report = await signed(page, "#trial-find");
+    expect(unique.has(report.specHash)).toBe(false);
+    unique.add(report.specHash);
+    expect(report.fixtureLimit).toBe(original.fixtureLimit);
+    expect(report.spec.limit).toBe(original.spec.limit);
+    expect(report.results.at(-1)?.verdict).toBe("FAIL");
+    await expect(page.locator("#trial-position")).toHaveText(`Case ${i} of 6`);
+    await expect(page.locator("#trial-message")).toContainText(
+      `Policy mismatch on payment ${report.results.length}`,
+    );
+    if (report.results.length === 1) {
+      await expect(page.locator("#trial-message")).toContainText("Wallet approved the payment");
+    }
+    await expect(page.locator("#trial-strategy")).not.toBeEmpty();
+  }
+  await expect(page.locator("#trial-find")).toHaveText("Restart search");
+  const repeated = await signed(page, "#trial-run");
+  expect(repeated.specHash).toBe([...unique].at(-1));
+  const repaired = await signed(page, "#trial-fix");
+  expect(repaired.specHash).toBe(repeated.specHash);
+  expect(repaired.results.every((result) => result.verdict === "PASS")).toBe(true);
+  await page.click("#trial-compare");
+  await expect(page.locator("#comparison")).toContainText("Exit 0");
+});
+
+test("a rejected oversized payment leaves the remaining budget intact in the retry case", async ({
+  page,
+}) => {
+  await page.goto("/#playground");
+  await page.fill("#trial-budget", "2");
+  await page.fill("#trial-cap", "3");
+  let report = await signed(page, "#trial-find");
+  for (let i = 1; i < 7 && report.run.steps[0].observed !== "deny"; i++) {
+    report = await signed(page, "#trial-find");
+  }
+  expect(report.run.steps.map((s) => s.observed)).toEqual(["deny", "allow"]);
+  expect(report.run.steps[1].before.spent).toBe("0");
+  expect(report.results.map((s) => s.verdict)).toEqual(["PASS", "FAIL"]);
 });
 
 test("another valid signed report cannot replace the current trial", async ({ page }) => {

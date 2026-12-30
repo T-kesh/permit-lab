@@ -1,7 +1,8 @@
 import type { Report } from "../../packages/evidence/index.ts";
 import {
-  boundaryTrial,
   exportRegression,
+  type PaymentCase,
+  paymentCases,
   prepareTrial,
   type Trial,
   trialYaml,
@@ -18,6 +19,8 @@ const sample = (): Trial => ({ budget: "5", cap: "6", amounts: ["2", "3.0000001"
 let draft = sample();
 let saved: Result | undefined;
 let visible = false;
+let search: { cases: PaymentCase[]; index: number } | undefined;
+let originalPayments: string[] | undefined;
 
 function amountInput(id: string, label: string) {
   return `<label><span>${label}</span><span class="trial-amount"><input type="text" id="${id}" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${label}" placeholder="0.00"><span aria-hidden="true">XLM</span></span></label>`;
@@ -34,15 +37,22 @@ export function playgroundPage() {
      <div id="trial-payments"></div>
      <p>Up to 8 payments totaling at most 10 XLM. Use up to 7 decimal places.</p>
      <div class="trial-commands">
-      <button type="submit" class="primary" id="trial-run">${glyph("play", 16)}Run signed test</button>
-      <button type="button" id="trial-find" aria-describedby="trial-find-note">${glyph("lab", 17)}Find a failing payment</button>
+      <button type="submit" class="primary" id="trial-run">${glyph("play", 16)}<span id="trial-run-label">Run my payments</span></button>
+      <button type="button" id="trial-find" aria-describedby="trial-find-note">${glyph("lab", 17)}<span id="trial-find-label"></span></button>
      </div>
-     <p id="trial-find-note">Find replaces the list and tests one stroop (0.0000001 XLM) past the lower limit. Equal limits should pass.</p>
+     <p id="trial-find-note">Run the list above or let PermitLab try a different sequence. Matching limits should pass.</p>
     </fieldset>
     <p class="trial-privacy">${glyph("network", 16)}<span>The limits and amounts go to an isolated Soroban runner. It signs with test keys and uses a test asset in XLM units. No real funds or Testnet transactions. This tab keeps up to 20 Playground runs until reload.</span></p>
    </form>
    <div class="trial-output">
     <p id="trial-message" role="status" aria-live="polite"></p>
+    <section id="trial-case" hidden aria-label="Generated payment sequence">
+      <div id="trial-description">
+       <div class="case-heading"><span id="trial-position"></span><b id="trial-strategy"></b></div>
+       <p id="trial-sequence"></p>
+      </div>
+      <div class="case-actions"><button type="button" id="trial-next"></button><button type="button" id="trial-restore">Restore my payments</button></div>
+    </section>
     <div id="trial-result"></div>
     <details id="trial-local" class="terms" hidden><summary>Run locally</summary>
     <section id="trial-fallback">
@@ -94,9 +104,9 @@ function receipt(
   } else if (report) {
     summary =
       fixtureLimit !== spec.limit
-        ? "These payments passed despite different limits. Try Find a failing payment to test the boundary."
+        ? "These payments passed despite different limits. Try another sequence to test the boundary."
         : report.results.some((r) => r.expected === "deny")
-          ? "The wallet denied the payments it should block. The balance checks passed."
+          ? "The wallet blocked the payments it should deny. The balance checks passed."
           : "All payments matched the budget and balance checks.";
   }
   const headline = failure
@@ -164,12 +174,36 @@ export function mountPlayground(
   const result = el("result");
   const status = el("message");
   const offline = el<HTMLDetailsElement>("local");
-  const run = el<HTMLButtonElement>("run");
+  const next = el<HTMLButtonElement>("next");
+  const restore = el<HTMLButtonElement>("restore");
   const local = new AbortController();
   let receiptJob: AbortController | undefined;
   let pending = false;
   let revision = 0;
   const model = () => prepareTrial(draft);
+  function showCase() {
+    el("case").hidden = !originalPayments;
+    el("description").hidden = !search;
+    next.hidden = !search;
+    next.disabled = pending;
+    restore.disabled = pending;
+    el("run-label").textContent = pending
+      ? "Running…"
+      : originalPayments
+        ? "Run these payments"
+        : "Run my payments";
+    if (!search) {
+      el("find-label").textContent = "Find a failing payment";
+      return;
+    }
+    const { cases, index } = search;
+    const title = index === cases.length - 1 ? "Restart search" : "Try another case";
+    el("find-label").textContent = title;
+    next.textContent = title;
+    el("position").textContent = `Case ${index + 1} of ${cases.length}`;
+    el("strategy").textContent = cases[index].title;
+    el("sequence").textContent = `${cases[index].amounts.join(" → ")} XLM`;
+  }
   function message(text: string, error = false) {
     status.classList.toggle("trial-error", error);
     status.textContent = text;
@@ -192,12 +226,18 @@ export function mountPlayground(
     offline.hidden = true;
     message("");
   }
+  function manualEdit(changedPayments = true) {
+    search = undefined;
+    if (changedPayments) originalPayments = undefined;
+    invalidate();
+    showCase();
+  }
   function input(id: string, value: string, change: (next: string) => void) {
     const field = el<HTMLInputElement>(id);
     field.value = value;
     field.oninput = () => {
       change(field.value);
-      invalidate();
+      manualEdit(id.startsWith("payment-"));
       preview();
     };
   }
@@ -236,7 +276,7 @@ export function mountPlayground(
       });
   }
   function edit(focus?: number) {
-    invalidate();
+    manualEdit();
     rows();
     preview();
     if (focus) el(`payment-${focus}`).focus();
@@ -299,8 +339,19 @@ export function mountPlayground(
     if (pending) return;
     invalidate();
     try {
-      if (mode === "find") draft = boundaryTrial(draft.budget, draft.cap);
-      if (mode === "fix") draft = { ...draft, cap: draft.budget };
+      if (mode === "find") {
+        if (!search) {
+          search = { cases: paymentCases(draft), index: 0 };
+          originalPayments ??= [...draft.amounts];
+        } else {
+          search.index = (search.index + 1) % search.cases.length;
+        }
+        draft = { ...draft, amounts: [...search.cases[search.index].amounts] };
+      }
+      if (mode === "fix") {
+        draft = { ...draft, cap: draft.budget };
+        search = undefined;
+      }
       if (mode !== "run") rows();
       model();
     } catch (e) {
@@ -309,8 +360,8 @@ export function mountPlayground(
       return;
     }
     pending = true;
+    showCase();
     fields.disabled = true;
-    run.textContent = "Running…";
     result.setAttribute("aria-busy", "true");
     message("Running signed payments on the isolated Soroban host…");
     try {
@@ -323,9 +374,14 @@ export function mountPlayground(
           : undefined;
       saved = { report, before };
       visible = true;
-      message(
-        `Signed run complete · ${report.results.filter((r) => r.verdict === "PASS").length} of ${report.results.length} checks passed.`,
-      );
+      const failed = report.results.findIndex((r) => r.verdict === "FAIL");
+      const note = failed >= 0 ? `Policy mismatch on payment ${failed + 1}` : "Signed run complete";
+      const passed = report.results.filter((r) => r.verdict === "PASS").length;
+      const summary =
+        report.results.length === 1
+          ? `Wallet ${report.run.steps[0].observed === "allow" ? "approved" : "denied"} the payment`
+          : `${passed} of ${report.results.length} checks passed`;
+      message(`${note} · ${summary}.`);
       preview(true);
     } catch (e) {
       if (local.signal.aborted || !shell.isConnected) return;
@@ -334,8 +390,8 @@ export function mountPlayground(
       offline.open = e instanceof PlaygroundUnavailable;
     } finally {
       pending = false;
+      if (!local.signal.aborted && shell.isConnected) showCase();
       fields.disabled = false;
-      run.innerHTML = `${glyph("play", 16)}Run signed test`;
       result.removeAttribute("aria-busy");
       if (!local.signal.aborted && shell.isConnected) {
         focusStatus();
@@ -346,7 +402,12 @@ export function mountPlayground(
     e.preventDefault();
     void execute("run");
   };
-  el("find").onclick = () => execute("find");
+  el("find").onclick = next.onclick = () => execute("find");
+  restore.onclick = () => {
+    if (!originalPayments || pending) return;
+    draft = { ...draft, amounts: originalPayments };
+    edit(1);
+  };
   el("add").onclick = () => {
     if (pending || draft.amounts.length >= 8) return;
     draft.amounts.push("");
@@ -360,6 +421,7 @@ export function mountPlayground(
   el("yaml").onclick = () => download("permit.yaml", trialYaml(draft), "application/yaml");
   status.tabIndex = -1;
   rows();
+  showCase();
   preview();
   return () => {
     receiptJob?.abort();

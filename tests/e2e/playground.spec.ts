@@ -85,6 +85,61 @@ test("an unavailable runner provides the generated rule and command without a ve
   await expect(page.locator("#trial-run")).toBeEnabled();
 });
 
+test("mobile discovery skips the current case, restarts explicitly and restores exact inputs", async ({
+  page,
+}) => {
+  const posted: { budget: string; cap: string; amounts: string[] }[] = [];
+  await page.route("**/api/playground", (route) => {
+    posted.push(route.request().postDataJSON());
+    return route.fulfill({ status: 405, body: "" });
+  });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/#playground");
+  await page.fill("#trial-payment-1", "2.5000000");
+  await page.fill("#trial-payment-2", "2.5");
+  await page.click("#trial-add");
+  await page.fill("#trial-payment-3", "0.0000001");
+  const seen = new Set(["2.5,2.5,0.0000001"]);
+  const next = page.locator("#trial-next");
+  for (let index = 1; index <= 5; index++) {
+    await page.locator(index === 1 ? "#trial-find" : "#trial-next").click();
+    await expect(next).toBeEnabled();
+    await expect(next).toBeInViewport();
+    await expect(page.locator("#trial-position")).toHaveText(`Case ${index} of 5`);
+    await expect(page.locator("#trial-result .stamp")).toHaveCount(0);
+    expect(posted).toHaveLength(index);
+    const current = posted[index - 1];
+    expect(current).toMatchObject({ budget: "5", cap: "6" });
+    const key = current.amounts.join(",");
+    expect(seen.has(key)).toBe(false);
+    seen.add(key);
+    await expect(page.locator("#trial-sequence")).toHaveText(`${current.amounts.join(" → ")} XLM`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      320,
+    );
+  }
+  expect(posted[0].amounts).toEqual(["5.0000001"]);
+  await expect(next).toHaveText("Restart search");
+  await next.click();
+  await expect(next).toBeEnabled();
+  expect(posted[5]).toEqual(posted[0]);
+  await expect(next).toHaveText("Try another case");
+  await page.fill("#trial-cap", "4");
+  await expect(next).toBeHidden();
+  await expect(page.locator("#trial-find")).toHaveText("Find a failing payment");
+  await page.click("#trial-find");
+  await expect(next).toBeEnabled();
+  expect(posted[6]).toEqual({ budget: "5", cap: "4", amounts: ["2", "2", "0.0000001"] });
+  await page.click("#trial-restore");
+  await expect(page.locator("#trial-case")).toBeHidden();
+  await expect(page.locator("#trial-payment-1")).toHaveValue("2.5000000");
+  await expect(page.locator("#trial-payment-2")).toHaveValue("2.5");
+  await expect(page.locator("#trial-payment-3")).toHaveValue("0.0000001");
+  await expect(page.locator("#trial-cap")).toHaveValue("4");
+  await expect(page.locator("#trial-run")).toHaveText("Run my payments");
+  expect(posted).toHaveLength(7);
+});
+
 test("a busy runner can be retried and a rejected response cannot create a receipt", async ({
   page,
 }) => {
