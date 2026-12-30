@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { test } from "node:test";
+import { configuredOrigin, productionOrigin } from "../../apps/playground/origin.ts";
 import { createPlayground } from "../../apps/playground/service.ts";
 import { verifyReport } from "../../packages/evidence/index.ts";
 import type { ExecutionAdapter } from "../../packages/shared/index.ts";
@@ -10,6 +11,46 @@ import type { ExecutionAdapter } from "../../packages/shared/index.ts";
 const trial = { budget: "5", cap: "6", amounts: ["2", "3.0000001"] };
 const raw = JSON.stringify(trial);
 const commit = "1".repeat(40);
+test("only PermitLab production builds pin the reviewed public origin", () => {
+  const env = {
+    VERCEL: "1",
+    VERCEL_ENV: "production",
+    VERCEL_PROJECT_PRODUCTION_URL: "permitlab.vercel.app",
+  };
+  const repo = {
+    VERCEL: "1",
+    VERCEL_ENV: "production",
+    VERCEL_PROJECT_NAME: "permitlab",
+    VERCEL_GIT_REPO_OWNER: "T-kesh",
+    VERCEL_GIT_REPO_SLUG: "permit-lab",
+  };
+  for (const target of [env, repo]) {
+    assert.equal(productionOrigin(target), "https://permitlab.vercel.app");
+    assert.equal(productionOrigin({ ...target, VERCEL_ENV: "preview" }), "");
+    assert.equal(productionOrigin({ ...target, VERCEL_ENV: "development" }), "");
+    assert.equal(productionOrigin({ ...target, VERCEL: "0" }), "");
+  }
+  assert.equal(productionOrigin({ ...env, VERCEL_PROJECT_PRODUCTION_URL: "other.vercel.app" }), "");
+  assert.equal(productionOrigin({ ...repo, VERCEL_GIT_REPO_OWNER: "other" }), "");
+  assert.equal(productionOrigin({}), "");
+});
+
+test("preview origin parsing accepts HTTPS origins and rejects paths and credentials", () => {
+  assert.equal(configuredOrigin(" https://PREVIEW.example:443/\n"), "https://preview.example");
+  for (const invalid of [
+    undefined,
+    "",
+    "http://preview.example",
+    "https://example.org/preview",
+    "https://test@example.org",
+    "https://test.example#abc",
+    "https://preview.example?query",
+    "https://a,b",
+    "https://preview.example:65536",
+  ]) {
+    assert.equal(configuredOrigin(invalid), "");
+  }
+});
 const recording = JSON.parse(
   readFileSync(new URL("../../examples/regression-demo/raised.json", import.meta.url), "utf8"),
 );

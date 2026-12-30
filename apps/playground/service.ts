@@ -46,11 +46,11 @@ function readTrial(req: IncomingMessage): Promise<ReturnType<typeof prepareTrial
 type Options = {
   commit: string;
   adapter: (cap: string) => ExecutionAdapter;
-  localOrigin?: string;
+  expectedOrigin?: string;
   now?: () => number;
 };
 
-export function createPlayground({ commit, adapter, localOrigin, now = Date.now }: Options) {
+export function createPlayground({ commit, adapter, expectedOrigin, now = Date.now }: Options) {
   if (!/^[a-f\d]{40}$/.test(commit)) throw new Error("Playground needs a Git revision.");
   let active = 0;
   const starts: number[] = [];
@@ -70,10 +70,9 @@ export function createPlayground({ commit, adapter, localOrigin, now = Date.now 
     }
     const headers = req.headers;
     const id = headers["x-permitlab-run"];
-    const expectedOrigin = localOrigin ?? `https://${headers.host}`;
     if (
       !headers.host ||
-      headers.origin !== expectedOrigin ||
+      headers.origin !== (expectedOrigin ?? `https://${headers.host}`) ||
       (headers["sec-fetch-site"] && headers["sec-fetch-site"] !== "same-origin") ||
       typeof id !== "string" ||
       !uuid.test(id)
@@ -124,10 +123,10 @@ export function createPlayground({ commit, adapter, localOrigin, now = Date.now 
   };
 }
 
-export function signedPlayground(commit: string, runner: string, localOrigin?: string) {
+export function signedPlayground(commit: string, runner: string, expectedOrigin?: string) {
   return createPlayground({
     commit,
-    localOrigin,
+    expectedOrigin,
     adapter: (cap) => playgroundAdapter(cap, runner),
   });
 }

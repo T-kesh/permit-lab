@@ -3,6 +3,7 @@ import { accessSync, constants, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { productionOrigin } from "../apps/playground/origin.ts";
 
 // Exercise the actual packaged handler and native child using only Node on Linux.
 // A loopback server supplies a production-style Host and Origin. No wallet or RPC.
@@ -27,25 +28,43 @@ const config = JSON.parse(readFileSync(resolve(dir, ".vc-config.json"), "utf8"))
 assert.equal(config.runtime, "nodejs24.x");
 assert.equal(config.shouldAddHelpers, false);
 const { default: handler } = await import(pathToFileURL(resolve(dir, config.handler)).href);
-const server = createServer(handler);
+const pinned = productionOrigin(process.env);
+const origin = pinned || "https://preview.example";
+let host = "wrong.example";
+const server = createServer((req, res) => {
+  // Model the production Host on loopback without contacting a public site.
+  req.headers.host = host;
+  return handler(req, res);
+});
 await new Promise((ok, reject) => server.once("error", reject).listen(0, "127.0.0.1", ok));
-const host = `127.0.0.1:${server.address().port}`;
+const endpoint = `http://127.0.0.1:${server.address().port}/api/playground`;
 try {
   delete process.env.PERMITLAB_PLAYGROUND_ORIGIN;
-  assert.equal((await fetch(`http://${host}/api/playground`)).status, 503);
-  process.env.PERMITLAB_PLAYGROUND_ORIGIN = "https://different.example";
-  assert.equal((await fetch(`http://${host}/api/playground`)).status, 503);
-  process.env.PERMITLAB_PLAYGROUND_ORIGIN = `https://${host}`;
-  const probe = await fetch(`http://${host}/api/playground`);
+  if (!pinned) {
+    const disabled = await fetch(endpoint);
+    assert.equal(disabled.status, 503);
+    assert.deepEqual(await disabled.json(), { error: "site_unconfigured" });
+    process.env.PERMITLAB_PLAYGROUND_ORIGIN = `${origin}/\n`;
+  }
+  const mismatch = await fetch(endpoint, { headers: { "X-Forwarded-Host": new URL(origin).host } });
+  assert.equal(mismatch.status, 503);
+  assert.deepEqual(await mismatch.json(), { error: "site_mismatch" });
+  host = new URL(origin).host;
+  const probe = await fetch(endpoint);
   assert.equal(probe.status, 405);
   assert.equal(probe.headers.get("allow"), "POST");
+  const foreign = await fetch(endpoint, {
+    method: "POST",
+    headers: { Origin: "https://wrong.example", "X-PermitLab-Run": crypto.randomUUID() },
+  });
+  assert.equal(foreign.status, 403);
   async function run(cap) {
     const id = crypto.randomUUID();
-    const res = await fetch(`http://${host}/api/playground`, {
+    const res = await fetch(endpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Origin: `https://${host}`,
+        Origin: origin,
         "X-PermitLab-Run": id,
       },
       body: JSON.stringify({ budget: "4.25", cap, amounts: ["1.25", "3", "0.0000001"] }),
