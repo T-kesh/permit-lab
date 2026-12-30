@@ -29,6 +29,15 @@ jobs:
           echo '{}' > .vercel/output/builds.json
           bash -ec "$(node -p 'require("./vercel.json").buildCommand')"
           grep -Fxq '{}' .vercel/output/builds.json
+      - name: Test the production function without runtime site settings
+        env:
+          VERCEL: "1"
+          VERCEL_ENV: production
+          VERCEL_PROJECT_PRODUCTION_URL: permitlab.vercel.app
+          VERCEL_GIT_COMMIT_SHA: ${{ github.sha }}
+        run: |
+          node --input-type=module -e "import {buildPlayground} from './scripts/playground.mjs'; await buildPlayground('dist/production-check')"
+          node scripts/check-playground.mjs dist/production-check
   offline:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

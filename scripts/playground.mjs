@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { productionOrigin } from "../apps/playground/origin.ts";
 import { signedPlayground } from "../apps/playground/service.ts";
 import { buildStudio, studioHandler, studioHeaders } from "./studio.mjs";
 
@@ -96,6 +97,7 @@ export async function startPlayground({ runner, port = 4174, commit = revision()
 // Only the fixed HTTP handler and pinned executable go into the function.
 export async function buildPlayground(directory = resolve(root, ".vercel/output")) {
   const commit = revision(true);
+  const site = productionOrigin(process.env);
   await mkdir(directory, { recursive: true });
   // Vercel writes builds.json before invoking a Git build. Leave its metadata
   // alone, but never mix a previous deployment's assets or functions into ours.
@@ -127,6 +129,7 @@ export async function buildPlayground(directory = resolve(root, ".vercel/output"
     define: {
       __PLAYGROUND_COMMIT__: JSON.stringify(commit),
       __PLAYGROUND_BINARY__: JSON.stringify(binaryDigest),
+      __PLAYGROUND_SITE__: JSON.stringify(site),
     },
   });
   await writeFile(
@@ -151,6 +154,11 @@ export async function buildPlayground(directory = resolve(root, ".vercel/output"
     }),
   );
   console.log(`Playground build ready for Linux x64 at ${commit}.`);
+  console.log(
+    site
+      ? "Playground pinned to the PermitLab production domain."
+      : "Playground requires an explicit runtime origin.",
+  );
 }
 
 if (import.meta.main) {
