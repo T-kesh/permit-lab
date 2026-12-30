@@ -5,6 +5,7 @@ const baseURL = "http://127.0.0.1:4175";
 export default defineConfig({
   ...base,
   testDir: "./tests/playground",
+  outputDir: "./test-results/playground",
   timeout: 90000,
   expect: { timeout: 22000 },
   use: { ...base.use, baseURL },

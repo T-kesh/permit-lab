@@ -40,9 +40,9 @@ export function playgroundPage() {
       <button type="submit" class="primary" id="trial-run">${glyph("play", 16)}<span id="trial-run-label">Run my payments</span></button>
       <button type="button" id="trial-find" aria-describedby="trial-find-note">${glyph("lab", 17)}<span id="trial-find-label"></span></button>
      </div>
-     <p id="trial-find-note">Run the list above or let PermitLab try a different sequence. Matching limits should pass.</p>
+     <p id="trial-find-note">The finder tries a different sequence near the budget. Matching limits should pass.</p>
     </fieldset>
-    <p class="trial-privacy">${glyph("network", 16)}<span>The limits and amounts go to an isolated Soroban runner. It signs with test keys and uses a test asset in XLM units. No real funds or Testnet transactions. This tab keeps up to 20 Playground runs until reload.</span></p>
+    <p class="trial-privacy">${glyph("network", 16)}<span>An isolated Soroban runner receives your limits and amounts. It uses test keys and a test asset in XLM units. No real funds or Testnet transactions. Reloading clears this tab’s last 20 runs.</span></p>
    </form>
    <div class="trial-output">
     <p id="trial-message" role="status" aria-live="polite"></p>
@@ -118,7 +118,7 @@ function receipt(
     report
       ? `<section class="trial-outcome ${failure ? "trial-failure" : "trial-success"}">
       <p><b>${headline}</b>${summary}</p>
-      ${hasFix ? `<button id="trial-fix" class="primary">Fix limit to ${money(spec.limit)} XLM &amp; rerun</button><p class="trial-hint">Only the wallet limit changes. The budget and payment sequence stay the same.</p>` : ""}
+      ${hasFix ? `<button id="trial-fix" class="primary">Fix limit to ${money(spec.limit)} XLM &amp; rerun</button><p class="trial-hint">The budget and payments stay the same.</p>` : ""}
      </section>`
       : ""
   }
