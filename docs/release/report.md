@@ -1,5 +1,7 @@
 # PermitLab 0.1.0 release report
 
+This report covers the original GitHub release. For current instructions, see [Studio on Vercel](https://permitlab.vercel.app/), the [signed Playground](https://permitlab.vercel.app/#playground) and the [npm CLI guide](../cli-packaging.md).
+
 Updated 29 December 2026. The [Studio](https://permitlab.jovialbaton3.chatgpt.site/) walkthrough connects a confirmed Testnet payment and a simulated denial to two controlled local runs. [Try the example](../../README.md#60-second-walkthrough) or inspect the [release checks](validation.md).
 
 Opening a recording carries its selection into the report. Compare uses the selected run as the candidate and checks baseline compatibility. Studio and the CLI both reject a comparison of the same report, including renamed copies. The CLI returns exit code 3 for this case.

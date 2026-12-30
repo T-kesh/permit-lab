@@ -2,7 +2,7 @@
 
 **Test permissions before trusting them.**
 
-[Open PermitLab Studio](https://permitlab.jovialbaton3.chatgpt.site/) · [Compare the spending limits](https://permitlab.jovialbaton3.chatgpt.site/#compare) · [View the recorded Testnet run](https://permitlab.jovialbaton3.chatgpt.site/#run)
+[Open PermitLab Studio](https://permitlab.vercel.app/) · [Run a signed test](https://permitlab.vercel.app/#playground) · [Compare the spending limits](https://permitlab.vercel.app/#compare) · [View the recorded Testnet run](https://permitlab.vercel.app/#run)
 
 A payment bot has a **5 XLM budget**. It spends 2 XLM, then asks for **3.0000001 XLM**. Should a wallet update ship if it approves both payments?
 
@@ -10,19 +10,19 @@ PermitLab helps Stellar wallet developers catch unexpected approvals before rele
 
 ## Try it now
 
-With Node 24.12 or later within Node 24, run the [versioned CLI](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) in an empty directory. In Windows PowerShell, use `npx.cmd`.
+With Node 24.12 or later in the 24 series, run the [PermitLab CLI from npm](https://www.npmjs.com/package/permitlab) in an empty folder. If Windows PowerShell blocks scripts, use `npx.cmd permitlab demo`.
 
 ```sh
-npx --yes https://github.com/T-kesh/permit-lab/releases/download/v0.1.0/permitlab-cli-0.1.0.tgz demo
+npx permitlab demo
 ```
 
 The initial download needs a connection. The demo checks two bundled recordings offline. The raised limit causes an unexpected approval (comparison exit 2). Restoring the limit fixes it (exit 0). The demo exits 0 when it verifies both outcomes. You can run it without a wallet, Rust or Testnet funds.
 
-Prefer a browser? [Open PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec) and change **Test account limit** to 6 XLM. Studio applies your rule to the matching recorded payments. Change the budget or expected decisions and validate again. Fresh payment sequences need the [local runner](runners/soroban-local/README.md).
+For your own Node project, run `npm install --save-exact permitlab@0.1.1` and `npx permitlab init permit.yaml`. The [CLI and SDK guide](docs/cli-packaging.md) shows how to validate your rule and set up the separate runner for fresh local tests.
 
 ## Try the signed Playground
 
-After [workspace setup](#how-to-run), run `pnpm playground` on this branch and open [Playground](http://127.0.0.1:4174/#playground). Windows PowerShell users can run `pnpm.cmd playground`. The command checks a pinned Linux x64 runner, downloading it on first use. Windows requires Ubuntu-24.04 under WSL.
+[Open the Playground](https://permitlab.vercel.app/#playground) to run fresh tests in the browser. No installation, wallet connection or funds required.
 
 1. Keep the **Expected budget** at 5 XLM and **Wallet limit** at 6 XLM. Choose **Find a failing payment**. The test account spends 2.5 XLM twice, then approves one more stroop.
 2. Choose **Fix limit to 5 XLM & rerun**. The same payment sequence now passes because the wallet blocks the last payment without changing balances.
@@ -30,17 +30,19 @@ After [workspace setup](#how-to-run), run `pnpm playground` on this branch and o
 
 To explore before fixing the limit, choose **Try another case**. The next test asks for 5.0000001 XLM in a single payment. Both examples expose the same spending error in different ways. **Restore my payments** brings back your original list.
 
-Each signed test starts a fresh isolated Soroban host with test identities. The public v0.1.0 demo remains a recorded walkthrough. [Playground setup and deployment](docs/playground.md) explains the supported fixture and hosting limits.
+Each test runs in an isolated Soroban host with test identities. You can also [edit the rule in PermitSpec](https://permitlab.vercel.app/#spec) and check it against recorded payments.
+
+To run the Playground locally, complete [workspace setup](#how-to-run), run `pnpm playground` and open [the local Playground](http://127.0.0.1:4174/#playground). The launcher verifies a pinned Linux x64 runner, downloading it on first use. On Windows use `pnpm.cmd playground` with Ubuntu-24.04 under WSL. See [Playground setup and deployment](docs/playground.md) for other platforms and hosting limits.
 
 ## 60-second walkthrough
 
-Open the [interactive example](https://permitlab.jovialbaton3.chatgpt.site/#demo) for a guided replay or explore the recordings yourself. A **PASS** means the wallet made the expected decision and the balances agree. Denying a prohibited payment passes the test.
+Open the [interactive example](https://permitlab.vercel.app/#demo) for a guided replay or explore the recordings yourself. A **PASS** means the wallet made the expected decision and the balances agree. Denying a prohibited payment passes the test.
 
-1. On the [PermitLab homepage](https://permitlab.jovialbaton3.chatgpt.site/), select **Try 6 XLM limit**. The receipt shows **FAIL**. The local wallet allowed the bot to exceed the 5 XLM budget by one stroop, the smallest unit of XLM.
+1. On the [PermitLab homepage](https://permitlab.vercel.app/), select **Try 6 XLM limit**. The receipt shows **FAIL**. The local wallet allowed the bot to exceed the 5 XLM budget by one stroop, the smallest unit of XLM.
 2. Select **Open recorded run** and expand `over-by-one`. Compare the expected denial with the actual approval. Spending increased from 2 to 5.0000001 XLM.
 3. Select **Compare runs**. The change from 5 to 6 XLM introduced a failure (exit 2). Select **Swap runs** to review the correction (exit 0). Both runs used the same specification.
 
-[Check the separate Testnet recording](https://permitlab.jovialbaton3.chatgpt.site/#run). The 2 XLM payment confirmed on the ledger. The account denied the next request in signed, enforced simulation with policy error 3221. That request was never submitted.
+[Check the separate Testnet recording](https://permitlab.vercel.app/#run). The 2 XLM payment confirmed on the ledger. The account denied the next request in signed, enforced simulation with policy error 3221. That request was never submitted.
 
 ### Why test a second payment?
 
@@ -48,9 +50,9 @@ The first payment succeeds under both limits. A developer reviewing a successful
 
 ### Can I test my own wallet?
 
-Use [Inspector](https://permitlab.jovialbaton3.chatgpt.site/#inspect) to read a compatible OpenZeppelin 0.8.0 smart account on Stellar Testnet. Supply only a public contract address. This checks the implementation, signer rules and observed spending data. It cannot exercise the live account.
+Use [Inspector](https://permitlab.vercel.app/#inspect) to read a compatible OpenZeppelin 0.8.0 smart account on Stellar Testnet. Supply only a public contract address. This checks the implementation, signer rules and observed spending data. It cannot exercise the live account.
 
-Write expected actions and a budget in [PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec). The CLI tests them on an isolated account. Keep the intended limit independent of the actual configuration. If an approval violates your rule, correct the account configuration and rerun the same specification. A passing fixture test covers only that fixture and sequence. Arbitrary implementations and Mainnet execution are outside this release.
+Write expected actions and a budget in [PermitSpec](https://permitlab.vercel.app/#spec). The CLI tests them on an isolated account. Keep the intended limit independent of the actual configuration. If an approval violates your rule, correct the account configuration and rerun the same specification. A passing fixture test covers only that fixture and sequence. Arbitrary implementations and Mainnet execution are outside this release.
 
 ## How to run
 
@@ -76,7 +78,7 @@ node apps/cli/index.ts diff examples/regression-demo/raised.json examples/regres
 
 [Inspect the recorded Testnet report](examples/regression-demo/testnet.json) separately. Local and Testnet observations cannot substitute for one another.
 
-See the [installable CLI and SDK guide](docs/cli-packaging.md) for a standalone tarball and offline installation. Build from source with `pnpm package:cli`.
+See the [installable CLI and SDK guide](docs/cli-packaging.md) for npm installation, the standalone tarball and offline checks. Build from source with `pnpm package:cli`.
 
 ### Open Studio
 
@@ -154,4 +156,4 @@ Run `pnpm test:browser` for the Playwright suite. [GitHub Actions](docs/ci.md) r
 
 [Release report](docs/release/report.md) · [Security review](docs/release/security-review.md) · [Full Orbit demo and checklist](docs/release/submission.md)
 
-The [public demo](https://permitlab.jovialbaton3.chatgpt.site/) is read-only. The new Playground uses a local or separately hosted test runner. Install the [release archive](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) with npm or build the CLI from the repository.
+The [Studio guide](https://permitlab.vercel.app/#guide) covers the [npm CLI](https://www.npmjs.com/package/permitlab), signed testing and the source workflow. The [v0.1.0 GitHub release](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) provides the pinned Linux x64 runner and earlier CLI archive.

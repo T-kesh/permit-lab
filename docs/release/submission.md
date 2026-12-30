@@ -1,6 +1,6 @@
 # PermitLab · Full Orbit submission kit
 
-Owner review draft, 29 December 2026. DoraHacks extended submissions to **1 January 2027 at 17:00 UTC (18:00 WAT)**. Check the [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) before entering. Only the owner submits.
+Owner review draft, 30 December 2026. DoraHacks extended submissions to **1 January 2027 at 17:00 UTC (18:00 WAT)**. Check the [official countdown](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) before entering. Only the owner submits.
 
 ## Suggested form fields
 
@@ -9,7 +9,9 @@ Owner review draft, 29 December 2026. DoraHacks extended submissions to **1 Janu
 | Name | PermitLab |
 | One-line description | Catch Stellar wallet updates that let a payment bot overspend. |
 | Short description | PermitLab helps Stellar wallet developers test spending limits with signed payments, review unexpected approvals in Studio and block regressions in GitHub Actions. |
-| Demo | [Open Studio](https://permitlab.jovialbaton3.chatgpt.site/) |
+| Demo | [Open Studio](https://permitlab.vercel.app/) |
+| Signed tests | [Open Playground](https://permitlab.vercel.app/#playground) |
+| CLI | [permitlab on npm](https://www.npmjs.com/package/permitlab) · `npx permitlab demo` |
 | Source | [T-kesh/permit-lab](https://github.com/T-kesh/permit-lab) |
 | Network | Stellar Testnet |
 | Contract | `CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65` |
@@ -25,7 +27,7 @@ Try the 6 XLM limit in Studio. The bot has a 5 XLM budget and has spent 2 XLM. I
 
 A separate Stellar Testnet recording shows a confirmed 2 XLM payment. The second request was denied in signed, enforced simulation with policy error 3221. It was never submitted and has no transaction hash.
 
-Studio replays recorded results without a wallet. The CLI can recheck confirmed transaction references while network history is available. Current tests cover direct payments by one restricted signer on an OpenZeppelin 0.8.0 smart account within a single spending window.
+Studio lets reviewers replay recordings or run fresh signed tests in the Playground without connecting a wallet. The Playground uses a new isolated Soroban account for each run. Reviewers can export the rule, reports and a GitHub Actions workflow. The CLI can recheck confirmed transaction references while network history is available. Current tests cover direct payments by one restricted signer on an OpenZeppelin 0.8.0 smart account within a single spending window.
 
 **Development disclosure**
 
@@ -33,19 +35,26 @@ I am the solo entrant and directed the product scope, requirements and design re
 
 ## Links for judges
 
-- [60-second walkthrough](../../README.md#60-second-walkthrough) · [Interactive example](https://permitlab.jovialbaton3.chatgpt.site/#demo) · [Side-by-side comparison](https://permitlab.jovialbaton3.chatgpt.site/#compare)
-- [Repository](https://github.com/T-kesh/permit-lab) · [Setup and architecture diagram](../../README.md) · [Example PermitSpec](../../examples/payment-account/permit.yaml) · [CLI and runner downloads](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) · [Installation](../cli-packaging.md) · [Passing CI run](https://github.com/T-kesh/permit-lab/actions/runs/52630282172)
+- [60-second walkthrough](../../README.md#60-second-walkthrough) · [Interactive example](https://permitlab.vercel.app/#demo) · [Side-by-side comparison](https://permitlab.vercel.app/#compare)
+- [Repository](https://github.com/T-kesh/permit-lab) · [Setup and architecture diagram](../../README.md) · [Example PermitSpec](../../examples/payment-account/permit.yaml) · [CLI on npm](https://www.npmjs.com/package/permitlab) · [Linux runner and earlier CLI](https://github.com/T-kesh/permit-lab/releases/tag/v0.1.0) · [Installation](../cli-packaging.md) · [Passing CI run](https://github.com/T-kesh/permit-lab/actions/runs/52630282172)
 - [Testnet fixture and reproduction](../architecture/authorization-proof.md). Account `CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65` uses the [pinned spending policy and verifier](../research/stellar-capabilities.md).
 - [Deployment](https://stellar.expert/explorer/testnet/tx/99362dbfaf56641835f9a332a143417c53904c16f161428c71d4796758f067a1) · [Rule installation](https://stellar.expert/explorer/testnet/tx/29f36f72c5c09100d009dac5b18f3148ba1c8d43a2d6cf6a52dcbcdca78def14) · [2 XLM payment at ledger 6424476](https://stellar.expert/explorer/testnet/tx/a0da2efc8f0dec02390fb06fa2641a647d4c6ccef1a059de1591bf65fd7f269c)
 - [Original experiment](../../scripts/deploy-testnet/experiment-CBOFPA4IUMLQ32G63HEX2TVOCHUTYFLWYETZ53FKJ7AOFB6T5KRAWV65.json) · [Testnet report](../../examples/regression-demo/testnet.json) · [Evidence checks](../evidence.md) · [CI and baseline provenance](../ci.md)
 
 ## Rehearsal
 
-For an immediate check, open [PermitSpec](https://permitlab.jovialbaton3.chatgpt.site/#spec) and switch **Test account limit** from 5 to 6 XLM. The recorded second payment violates the unchanged spending rule. For a terminal replay with Node 24.12 or later within Node 24, run this in an empty folder. Use `npx.cmd` in Windows PowerShell.
+1. Open the [signed Playground](https://permitlab.vercel.app/#playground). Keep the expected budget at 5 XLM and the wallet limit at 6 XLM.
+2. Choose **Find a failing payment**. The wallet lets the bot spend one stroop over budget. The payment succeeds and the test fails.
+3. Choose **Fix limit to 5 XLM & rerun**, then **Compare before and after**. The same rule now passes because the wallet blocks the extra payment. Export the comparison for a teammate to reproduce.
+4. For a replay without fresh signatures, open [PermitSpec](https://permitlab.vercel.app/#spec) and switch **Test account limit** from 5 to 6 XLM.
+
+To replay the two bundled runs in a terminal, use Node 24.12 or later in the 24 series and an empty folder. In Windows PowerShell, use `npx.cmd` if scripts are blocked.
 
 ```sh
-npx --yes https://github.com/T-kesh/permit-lab/releases/download/v0.1.0/permitlab-cli-0.1.0.tgz demo
+npx permitlab demo
 ```
+
+The demo checks both saved outcomes offline after download. A verified replay exits 0 even though the raised limit deliberately fails the policy test. See the [Studio guide](https://permitlab.vercel.app/#guide) for the next steps.
 
 ### From source
 
@@ -96,6 +105,7 @@ Use the same sequence for a live walkthrough or for captions. Times are approxim
 
 - [x] Review the signed-in form and prepare the development disclosure covering Codex assistance and the receipt printer artwork.
 - [ ] Review [validation](validation.md), [judging evidence](judging.md), [commercial roadmap](../research/market-validation.md) and [development status](../status.md). Repeat release checks on the submitted revision, including the browser walkthrough, accessibility, mobile screenshots, CLI packaging, security and CI artifacts.
-- [x] Deploy the read-only Studio over HTTPS and verify signed-out access.
+- [x] Verify signed-out access to [Studio](https://permitlab.vercel.app/) and its isolated Playground on Vercel.
+- [x] Verify the public `permitlab@0.1.1` archive and replay the demo from a clean npm cache.
 - [ ] Open the public link in the submission preview. Check that the release and the linked source show the intended walkthrough.
 - [ ] Review screenshots and any optional video before submitting. Confirm the preview contains the disclosure, public repository and accurate network labels.

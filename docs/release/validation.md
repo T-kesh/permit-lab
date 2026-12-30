@@ -1,12 +1,24 @@
 # Validation log
 
+## Public npm package and Studio guide on 30 December 2026
+
+The [npm registry](https://registry.npmjs.org/permitlab/0.1.1) served `permitlab@0.1.1` as `latest` from [319120f](https://github.com/T-kesh/permit-lab/commit/319120fd3d5f5c7a6785cbc9677cc1fae1685063). The published archive matched the tested tarball by SHA-512 integrity and SHA-256 (`a9248714bfa128afa8d8ac6736176da8f73edeff9cfd327b44cab63f8c5714dd`). See the [source build checks](https://github.com/T-kesh/permit-lab/actions/runs/52724938838).
+
+On Windows, a fresh npm cache and empty user configuration reproduced both recorded outcomes with `npx --yes permitlab demo`. A pinned project install passed version, diagnostics, spec initialization and planning. A fresh Ubuntu 24.04 x64 install under WSL verified the package integrity, SDK and demo. With the checksum-verified Linux runner, the 6 XLM limit failed the signed test with exit 2. Restoring 5 XLM passed, the evidence verified and the comparison returned 0.
+
+The guide update passed 188 workspace tests, 25 proof tests, 44 local browser tests and five local signed browser tests. These checks cover the npm commands in the guide and the runner path in PermitSpec. They do not establish which guide is deployed.
+
+## Vercel Playground on 30 December 2026
+
+After [PR #3](https://github.com/T-kesh/permit-lab/pull/3) merged at [f984439](https://github.com/T-kesh/permit-lab/commit/f9844391cc46c874acc918a90001b54ff8a34694), the [hosted Playground](https://permitlab.vercel.app/#playground) ran signed tests without a login. These runs use an isolated Soroban host. They do not send a Testnet transaction.
+
 ## Playground review on 30 December 2026
 
 On the feature branch, 182 workspace tests, 25 proof checks, 42 Studio browser tests and three browser tests with fresh signed execution passed locally. The signed suite checks a one-stroop overspend, a wallet that blocks an intended payment, a correction with the original rule and rejection of an unrelated valid report. The downloaded ZIP and PNG opened successfully.
 
 At `f192987`, a Windows Chrome session exercised the service with the released x64 binary in Ubuntu 24.04 under WSL. The browser sent no third-party requests during the run. The Linux Node 24.22.1 test ran the packaged function locally, including the disabled state and a 4.25 XLM budget. The shell step extracted from the generated workflow ran under Ubuntu with verified public downloads. It returned 2 with the 6 XLM account and 0 after restoring 5 XLM. This check did not install the exported workflow in a third-party repository.
 
-The [operator guide](../playground.md) covers deployment checks. No live Vercel execution is claimed. The existing published release is unchanged.
+The [operator guide](../playground.md) covers deployment checks. This earlier feature branch review used only local execution. The existing GitHub release was unchanged.
 
 ## Published version 0.1.0 on 29 December 2026
 
